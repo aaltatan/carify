@@ -18,8 +18,6 @@ const optText = z.string().nullable();
 
 const int = z.number().int();
 
-const optInt = z.number().int().nullable();
-
 const sync = { created_at: text, updated_at: text, deleted_at: optText };
 
 const jsonOf = (schema: z.ZodType) =>
