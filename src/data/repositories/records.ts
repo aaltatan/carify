@@ -29,7 +29,7 @@ type RecordRow = { id: string; car_id: string; kind: RecordKind; date: string; c
 
 type OdometerRow = { date: string; odometer_value: number; odometer_unit: string };
 
-const SCHEMAS = {
+export const RECORD_SCHEMAS = {
   service: serviceRecordSchema,
   fuel: fuelLogSchema,
   charging: chargingLogSchema,
@@ -105,7 +105,7 @@ export class RecordRepository {
           kind: row.kind,
           date: row.date,
           created_at: row.created_at,
-          data: SCHEMAS[row.kind].parse(JSON.parse(row.data_json)),
+          data: RECORD_SCHEMAS[row.kind].parse(JSON.parse(row.data_json)),
         }) as StoredRecord<K>,
     );
   }

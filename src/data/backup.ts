@@ -1,0 +1,158 @@
+import { z } from 'zod';
+
+import { SERVICE_TYPES } from '../domain/enums';
+import { vehicleProfileSchema } from '../domain/schemas';
+import type { Db, SqlValue } from './db';
+import { RECORD_SCHEMAS } from './repositories/records';
+
+export const BACKUP_VERSION = 1;
+
+export class BackupError extends Error {}
+
+const text = z.string();
+
+const optText = z.string().nullable();
+
+const int = z.number().int();
+
+const optInt = z.number().int().nullable();
+
+const sync = { created_at: text, updated_at: text, deleted_at: optText };
+
+const jsonOf = (schema: z.ZodType) =>
+  z.string().refine((raw) => {
+    try {
+      return schema.safeParse(JSON.parse(raw)).success;
+    } catch {
+      return false;
+    }
+  }, 'invalid embedded json');
+
+const recordRow = z
+  .strictObject({
+    id: text,
+    car_id: text,
+    kind: z.enum(['service', 'fuel', 'charging', 'expense', 'reading']),
+    date: text,
+    odometer_value: z.number().nullable(),
+    odometer_unit: optText,
+    amount_minor: optInt,
+    data_json: text,
+    ...sync,
+  })
+  .refine((row) => jsonOf(RECORD_SCHEMAS[row.kind]).safeParse(row.data_json).success, 'invalid record data');
+
+// Strict row shapes: a backup is untrusted input and its keys become SQL column names.
+const TABLES = {
+  cars: {
+    key: 'id',
+    row: z.strictObject({
+      id: text,
+      make: text,
+      model: text,
+      year: int,
+      nickname: optText,
+      profile_json: jsonOf(vehicleProfileSchema),
+      archived_at: optText,
+      ...sync,
+    }),
+  },
+  maintenance_items: {
+    key: 'id',
+    row: z.strictObject({
+      id: text,
+      car_id: text,
+      service_type: z.enum(SERVICE_TYPES),
+      name: optText,
+      interval_km: optInt,
+      interval_months: optInt,
+      soon_km: int,
+      soon_days: int,
+      enabled: int,
+      position: int,
+      ...sync,
+    }),
+  },
+  records: { key: 'id', row: recordRow },
+  service_items: {
+    key: 'id',
+    row: z.strictObject({ id: text, service_id: text, maintenance_item_id: text, ...sync }),
+  },
+  settings: { key: 'key', row: z.strictObject({ key: text, value: text, updated_at: text }) },
+} as const;
+
+type TableName = keyof typeof TABLES;
+
+const TABLE_NAMES = Object.keys(TABLES) as TableName[];
+
+type Row = Record<string, SqlValue>;
+
+export type Backup = { app: 'carify'; version: number; exported_at: string; tables: Record<TableName, Row[]> };
+
+const backupSchema = z.object({
+  app: z.literal('carify'),
+  version: z.number().int().min(1).max(BACKUP_VERSION),
+  exported_at: z.string().optional(),
+  tables: z.object(Object.fromEntries(TABLE_NAMES.map((name) => [name, z.array(TABLES[name].row).default([])]))),
+});
+
+/** Every synced row, soft-deleted ones included, so an import can carry deletions too. */
+export async function exportBackup(db: Db): Promise<Backup> {
+  const tables = {} as Record<TableName, Row[]>;
+
+  for (const name of TABLE_NAMES) {
+    tables[name] = await db.getAllAsync<Row>(`SELECT * FROM ${name} ORDER BY rowid`, []);
+  }
+
+  return { app: 'carify', version: BACKUP_VERSION, exported_at: new Date().toISOString(), tables };
+}
+
+/** Validates the whole file first, then upserts in one transaction: a row wins only if it is newer. */
+export async function importBackup(db: Db, raw: unknown): Promise<{ inserted: number; updated: number }> {
+  const parsed = backupSchema.safeParse(raw);
+
+  if (!parsed.success) {
+    throw new BackupError(`not a valid Carify backup: ${parsed.error.issues[0]?.message ?? 'unknown error'}`);
+  }
+
+  const tables = parsed.data.tables as unknown as Record<TableName, Row[]>;
+
+  let inserted = 0;
+
+  let updated = 0;
+
+  await db.withTransactionAsync(async () => {
+    for (const name of TABLE_NAMES) {
+      const key = TABLES[name].key;
+
+      for (const row of tables[name]) {
+        const existing = await db.getFirstAsync<{ updated_at: string }>(
+          `SELECT updated_at FROM ${name} WHERE ${key} = ?`,
+          [row[key]],
+        );
+
+        const columns = Object.keys(row);
+
+        if (existing === null) {
+          await db.runAsync(
+            `INSERT INTO ${name} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+            columns.map((c) => row[c]),
+          );
+
+          inserted++;
+        } else if (String(row.updated_at) > existing.updated_at) {
+          const sets = columns.filter((c) => c !== key);
+
+          await db.runAsync(
+            `UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE ${key} = ?`,
+            [...sets.map((c) => row[c]), row[key]],
+          );
+
+          updated++;
+        }
+      }
+    }
+  });
+
+  return { inserted, updated };
+}
