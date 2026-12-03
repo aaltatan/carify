@@ -72,6 +72,10 @@ export class CarRepository {
     await this.db.runAsync('UPDATE cars SET archived_at = ?, updated_at = ? WHERE id = ?', [now, now, id]);
   }
 
+  async unarchive(id: string): Promise<void> {
+    await this.db.runAsync('UPDATE cars SET archived_at = NULL, updated_at = ? WHERE id = ?', [nowIso(), id]);
+  }
+
   async get(id: string): Promise<Car | null> {
     const row = await this.db.getFirstAsync<CarRow>('SELECT * FROM cars WHERE id = ? AND deleted_at IS NULL', [id]);
 

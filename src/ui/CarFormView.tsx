@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useT } from '@/i18n';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Button, List } from 'react-native-paper';
@@ -18,10 +18,10 @@ import { PREF_UNITS } from '../providers/prefs';
 import { type CarForm, type CarFormErrors, emptyCarForm, fromCarForm, toCarForm } from './carForm';
 import { DateField, MoneyField, NumberField, QuantityField, SelectField, TextField } from './fields';
 
-type Props = { initial?: VehicleProfile; onSubmit: (profile: VehicleProfile) => Promise<void> };
+type Props = { initial?: VehicleProfile; onSubmit: (profile: VehicleProfile) => Promise<void>; footer?: ReactNode };
 
 /** The one car form, used to add a car and to edit its profile. Only make, model and year are required. */
-export function CarFormView({ initial, onSubmit }: Props) {
+export function CarFormView({ initial, onSubmit, footer }: Props) {
   const { t } = useT();
 
   const { prefs } = useApp();
@@ -168,6 +168,7 @@ export function CarFormView({ initial, onSubmit }: Props) {
       <Button mode="contained" onPress={save} loading={saving} disabled={saving} style={styles.save}>
         {t('common.save')}
       </Button>
+      {footer}
     </ScrollView>
   );
 }

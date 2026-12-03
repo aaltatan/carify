@@ -17,7 +17,9 @@
     "add_car": "Add car",
     "due_count": "{{count}} due",
     "all_good": "All good",
-    "settings": "Settings"
+    "settings": "Settings",
+    "archived": "Archived cars",
+    "restore": "Restore"
   },
   "car": {
     "new_title": "New car",
@@ -61,7 +63,8 @@
     "purchase_price": "Price paid",
     "odometer_at_purchase": "Odometer at purchase",
     "purchase_status": "Bought as",
-    "archive": "Archive car"
+    "archive": "Archive car",
+    "archive_confirm": "Archive this car? Its history is kept, and you can restore it from the garage."
   },
   "home": {
     "current_km": "Current reading",

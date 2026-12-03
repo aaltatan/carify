@@ -1,11 +1,12 @@
 import { Stack, useRouter } from 'expo-router';
 import { useT } from '@/i18n';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, FAB, Text } from 'react-native-paper';
+import { useState } from 'react';
+import { Button, Card, Chip, FAB, List, Text } from 'react-native-paper';
 
 import { carName } from '../data/repositories/cars';
 import { today } from '../domain/dates';
-import { useLoad } from '../providers/AppProvider';
+import { useApp, useLoad } from '../providers/AppProvider';
 import { formatDistance } from '../ui/format';
 
 export default function Garage() {
@@ -28,7 +29,15 @@ export default function Garage() {
 
   const prefs = useLoad(async (app) => app.prefs);
 
-  if (garage === undefined || prefs === undefined) {
+  const [showArchived, setShowArchived] = useState(false);
+
+  const { cars, afterWrite } = useApp();
+
+  const archived = useLoad(async (app) =>
+    (await app.cars.list({ includeArchived: true })).filter((car) => car.archived_at !== null),
+  );
+
+  if (garage === undefined || prefs === undefined || archived === undefined) {
     return null;
   }
 
@@ -64,6 +73,29 @@ export default function Garage() {
           )}
         />
       )}
+      {archived.length > 0 && (
+        <View style={styles.archived}>
+          <Button onPress={() => setShowArchived(!showArchived)}>{t('garage.archived')}</Button>
+          {showArchived &&
+            archived.map((car) => (
+              <List.Item
+                key={car.id}
+                title={carName(car.profile)}
+                right={() => (
+                  <Button
+                    onPress={async () => {
+                      await cars.unarchive(car.id);
+
+                      await afterWrite();
+                    }}
+                  >
+                    {t('garage.restore')}
+                  </Button>
+                )}
+              />
+            ))}
+        </View>
+      )}
       <FAB icon="plus" label={t('garage.add_car')} style={styles.fab} onPress={() => router.push('/car/new')} />
     </View>
   );
@@ -75,5 +107,6 @@ const styles = StyleSheet.create({
   card: { marginBottom: 12 },
   chip: { alignSelf: 'flex-start' },
   empty: { padding: 24, textAlign: 'center' },
+  archived: { paddingHorizontal: 16, paddingBottom: 88 },
   fab: { position: 'absolute', end: 16, bottom: 16 },
 });

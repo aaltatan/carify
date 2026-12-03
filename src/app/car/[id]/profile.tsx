@@ -1,10 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useT } from '@/i18n';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { Button } from 'react-native-paper';
 
-import { useApp, useLoad } from '../../../providers/AppProvider';
-import { CarFormView } from '../../../ui/CarFormView';
+import { useT } from '@/i18n';
+import { useApp, useLoad } from '@/providers/AppProvider';
+import { CarFormView } from '@/ui/CarFormView';
 
 export default function CarProfile() {
   const { t } = useT();
@@ -21,27 +21,26 @@ export default function CarProfile() {
     return null;
   }
 
+  // Archiving hides the car and its history from the garage, so it asks first; it can be restored there.
+  const confirmArchive = () =>
+    Alert.alert(t('car.archive'), t('car.archive_confirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('car.archive'),
+        style: 'destructive',
+        onPress: async () => {
+          await cars.archive(id);
+
+          await afterWrite();
+
+          router.replace('/');
+        },
+      },
+    ]);
+
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: t('car.profile_title'),
-          headerRight: () => (
-            <Button
-              onPress={async () => {
-                await cars.archive(id);
-
-                await afterWrite();
-
-                router.replace('/');
-              }}
-              style={styles.archive}
-            >
-              {t('car.archive')}
-            </Button>
-          ),
-        }}
-      />
+      <Stack.Screen options={{ title: t('car.profile_title') }} />
       <CarFormView
         key={car.updated_at}
         initial={car.profile}
@@ -52,9 +51,14 @@ export default function CarProfile() {
 
           router.back();
         }}
+        footer={
+          <Button mode="text" textColor="#B3261E" style={styles.archive} onPress={confirmArchive}>
+            {t('car.archive')}
+          </Button>
+        }
       />
     </>
   );
 }
 
-const styles = StyleSheet.create({ archive: { marginEnd: -8 } });
+const styles = StyleSheet.create({ archive: { marginTop: 24 } });
