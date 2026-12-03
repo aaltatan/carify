@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { CarRepository, carName } from '../data/repositories/cars';
 import { MaintenanceRepository } from '../data/repositories/maintenance';
@@ -6,6 +7,9 @@ import type { Db } from '../data/db';
 import { type DocDue, type Due, type Notice, planNotifications } from './planner';
 
 export const CHANNEL_ID = 'maintenance';
+
+// expo-notifications cannot schedule or cancel in a browser, so the web build has no reminders.
+const supported = () => Platform.OS !== 'web';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -17,6 +21,10 @@ export class NotificationService {
   ) {}
 
   async setup(): Promise<boolean> {
+    if (!supported()) {
+      return false;
+    }
+
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: this.t('notifications.channel'),
       // eslint-disable-next-line import/namespace -- exported at runtime through a nested export *
@@ -35,6 +43,10 @@ export class NotificationService {
    * Calls run one after another, so two at once cannot both show the same notice.
    */
   reconcile(now: string): Promise<void> {
+    if (!supported()) {
+      return Promise.resolve();
+    }
+
     const run = this.running.then(() => this.reconcileNow(now));
 
     this.running = run.catch(() => undefined);

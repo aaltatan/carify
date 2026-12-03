@@ -19,7 +19,11 @@ const t = (key: string, options?: Record<string, unknown>) => `${key}${options ?
 
 const schedule = Notifications.scheduleNotificationAsync as jest.Mock;
 
-beforeEach(() => schedule.mockClear());
+beforeEach(() => {
+  schedule.mockClear();
+
+  (Notifications.cancelAllScheduledNotificationsAsync as jest.Mock).mockClear();
+});
 
 test('an overdue item is shown once, and future points are rescheduled each time', async () => {
   const db = await openTestDb();
@@ -116,4 +120,28 @@ test('a reminder scheduled for 09:00 survives the app opening at 08:00 that day'
   const titles = schedule.mock.calls.map(([r]) => r.content.title);
 
   expect(titles.some((title) => title.includes('notifications.registration'))).toBe(true);
+});
+
+test('on web, where notifications are unsupported, reminders are skipped without errors', async () => {
+  const { Platform } = require('react-native');
+
+  const os = Platform.OS;
+
+  Platform.OS = 'web';
+
+  try {
+    const db = await openTestDb();
+
+    await migrate(db);
+
+    const service = new NotificationService(db, t);
+
+    await expect(service.setup()).resolves.toBe(false);
+
+    await expect(service.reconcile('2026-06-01T08:00')).resolves.toBeUndefined();
+
+    expect(Notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+  } finally {
+    Platform.OS = os;
+  }
 });
