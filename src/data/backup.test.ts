@@ -125,3 +125,43 @@ test('unknown columns in a row are rejected', async () => {
     BackupError,
   );
 });
+
+describe('rows that would crash the app later are rejected', () => {
+  const tamper = async (table: 'records' | 'maintenance_items' | 'settings', change: (row: Record<string, unknown>) => object) => {
+    const backup = await exportBackup(source);
+
+    const rows = backup.tables[table].map((row, i) => (i === 0 ? change(row) : row));
+
+    return importBackup(await fresh(), { ...backup, tables: { ...backup.tables, [table]: rows } });
+  };
+
+  test('a record date that is not a date', async () => {
+    await expect(tamper('records', (r) => ({ ...r, date: 'x' }))).rejects.toThrow(BackupError);
+  });
+
+  test('an odometer unit from another family', async () => {
+    await expect(tamper('records', (r) => ({ ...r, odometer_unit: 'V' }))).rejects.toThrow(BackupError);
+  });
+
+  test('record columns that disagree with the record data', async () => {
+    await expect(tamper('records', (r) => ({ ...r, odometer_value: 999999 }))).rejects.toThrow(BackupError);
+  });
+
+  test('a maintenance item with no interval', async () => {
+    await expect(tamper('maintenance_items', (r) => ({ ...r, interval_km: null, interval_months: null }))).rejects.toThrow(
+      BackupError,
+    );
+  });
+
+  test('a negative interval', async () => {
+    await expect(tamper('maintenance_items', (r) => ({ ...r, interval_km: -5 }))).rejects.toThrow(BackupError);
+  });
+
+  test('an unknown currency', async () => {
+    await expect(tamper('settings', (r) => ({ ...r, value: 'xx' }))).rejects.toThrow(BackupError);
+  });
+
+  test('an unknown setting', async () => {
+    await expect(tamper('settings', (r) => ({ ...r, key: 'evil' }))).rejects.toThrow(BackupError);
+  });
+});

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 import { SERVICE_TYPES } from '../domain/enums';
+import { isCurrency } from '../domain/money';
+import { calendarDate } from '../domain/schemas/common';
+import { units } from '../domain/units';
 import { vehicleProfileSchema } from '../domain/schemas';
 import type { Db, SqlValue } from './db';
 import { RECORD_SCHEMAS } from './repositories/records';
@@ -28,19 +31,60 @@ const jsonOf = (schema: z.ZodType) =>
     }
   }, 'invalid embedded json');
 
+type RecordData = { date: string; odometer?: { value: number; unit: string }; cost_minor?: number; total_price_minor?: number; amount_minor?: number };
+
+const AMOUNT_FIELD = { service: 'cost_minor', fuel: 'total_price_minor', charging: 'total_price_minor', expense: 'amount_minor', reading: null } as const;
+
+/** The query columns must say what data_json says, since reports and due dates read the columns. */
 const recordRow = z
   .strictObject({
     id: text,
     car_id: text,
     kind: z.enum(['service', 'fuel', 'charging', 'expense', 'reading']),
-    date: text,
-    odometer_value: z.number().nullable(),
+    date: calendarDate,
+    odometer_value: z.number().nonnegative().nullable(),
     odometer_unit: optText,
-    amount_minor: optInt,
+    amount_minor: z.number().int().nonnegative().nullable(),
     data_json: text,
     ...sync,
   })
-  .refine((row) => jsonOf(RECORD_SCHEMAS[row.kind]).safeParse(row.data_json).success, 'invalid record data');
+  .refine((row) => {
+    let data: RecordData;
+
+    try {
+      const parsed = RECORD_SCHEMAS[row.kind].safeParse(JSON.parse(row.data_json));
+
+      if (!parsed.success) {
+        return false;
+      }
+
+      data = parsed.data as RecordData;
+    } catch {
+      return false;
+    }
+
+    const field = AMOUNT_FIELD[row.kind];
+
+    return (
+      data.date === row.date &&
+      (data.odometer?.value ?? null) === row.odometer_value &&
+      (data.odometer?.unit ?? null) === row.odometer_unit &&
+      (field === null ? null : (data[field] ?? null)) === row.amount_minor
+    );
+  }, 'record columns do not match the record data');
+
+const SETTING_VALUES: Record<string, (value: string) => boolean> = {
+  language: (v) => v === 'en' || v === 'ar',
+  currency: isCurrency,
+  'unit.length': (v) => units.has('length', v),
+  'unit.volume': (v) => units.has('volume', v),
+  'unit.pressure': (v) => units.has('pressure', v),
+  'unit.fuel_efficiency': (v) => units.has('fuel_efficiency', v),
+  soon_km: (v) => /^d+$/.test(v),
+  soon_days: (v) => /^d+$/.test(v),
+};
+
+const interval = z.number().int().positive().nullable();
 
 // Strict row shapes: a backup is untrusted input and its keys become SQL column names.
 const TABLES = {
@@ -64,21 +108,27 @@ const TABLES = {
       car_id: text,
       service_type: z.enum(SERVICE_TYPES),
       name: optText,
-      interval_km: optInt,
-      interval_months: optInt,
-      soon_km: int,
-      soon_days: int,
-      enabled: int,
+      interval_km: interval,
+      interval_months: interval,
+      soon_km: int.nonnegative(),
+      soon_days: int.nonnegative(),
+      enabled: z.union([z.literal(0), z.literal(1)]),
       position: int,
       ...sync,
-    }),
+    })
+    .refine((row) => row.interval_km !== null || row.interval_months !== null, 'an item needs an interval'),
   },
   records: { key: 'id', row: recordRow },
   service_items: {
     key: 'id',
     row: z.strictObject({ id: text, service_id: text, maintenance_item_id: text, ...sync }),
   },
-  settings: { key: 'key', row: z.strictObject({ key: text, value: text, updated_at: text }) },
+  settings: {
+    key: 'key',
+    row: z
+      .strictObject({ key: text, value: text, updated_at: text })
+      .refine((row) => SETTING_VALUES[row.key]?.(row.value) ?? false, 'unknown setting or value'),
+  },
 } as const;
 
 type TableName = keyof typeof TABLES;

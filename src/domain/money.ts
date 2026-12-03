@@ -14,3 +14,18 @@ export function fromMinor(minor: number, currency: string): number {
 export function formatMoney(minor: number, currency: string, locale: string): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(fromMinor(minor, currency));
 }
+
+/** A three-letter code that Intl knows as a currency. */
+export function isCurrency(code: string): boolean {
+  if (!/^[A-Z]{3}$/.test(code)) {
+    return false;
+  }
+
+  try {
+    currencyDecimals(code);
+
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -5,7 +5,7 @@ import { Button, HelperText, List, SegmentedButtons, Text } from 'react-native-p
 
 import { BackupError, importBackup } from '@/data/backup';
 import { pickBackupFile, shareBackup } from '@/data/backupFiles';
-import { currencyDecimals } from '@/domain/money';
+import { isCurrency } from '@/domain/money';
 import { parseLocaleNumber } from '@/domain/numbers';
 import { labelKey, units } from '@/domain/units';
 import { applyLanguage, type Language, useT } from '@/i18n';
@@ -26,20 +26,6 @@ const FAMILY: Record<PrefUnitKey, Parameters<typeof labelKey>[0]> = {
   pressure: 'pressure',
   fuel_efficiency: 'fuel_efficiency',
 };
-
-function validCurrency(code: string): boolean {
-  if (!/^[A-Z]{3}$/.test(code)) {
-    return false;
-  }
-
-  try {
-    currencyDecimals(code);
-
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export default function Settings() {
   const { t } = useT();
@@ -64,7 +50,7 @@ export default function Settings() {
     const days = parseLocaleNumber(soonDays);
 
     const found = {
-      currency: validCurrency(code) ? undefined : t('settings.invalid_currency'),
+      currency: isCurrency(code) ? undefined : t('settings.invalid_currency'),
       reminders: km === null || days === null || km < 0 || days < 0 ? t('common.invalid') : undefined,
     };
 
