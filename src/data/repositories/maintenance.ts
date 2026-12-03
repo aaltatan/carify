@@ -163,6 +163,33 @@ export class MaintenanceRepository {
     return { date: row.date, km };
   }
 
+  /** The services that covered this item, newest first, with their km and cost. */
+  async historyFor(itemId: string): Promise<{ id: string; date: string; km: number | null; cost_minor: number | null }[]> {
+    const rows = await this.db.getAllAsync<{
+      id: string;
+      date: string;
+      odometer_value: number | null;
+      odometer_unit: string | null;
+      amount_minor: number | null;
+    }>(
+      `SELECT r.id, r.date, r.odometer_value, r.odometer_unit, r.amount_minor FROM service_items s
+       JOIN records r ON r.id = s.service_id
+       WHERE s.maintenance_item_id = ? AND s.deleted_at IS NULL AND r.deleted_at IS NULL
+       ORDER BY r.date DESC, r.created_at DESC, r.rowid DESC`,
+      [itemId],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      date: row.date,
+      km:
+        row.odometer_value === null
+          ? null
+          : toKm({ date: row.date, odometer_value: row.odometer_value, odometer_unit: row.odometer_unit! }),
+      cost_minor: row.amount_minor,
+    }));
+  }
+
   private async latestKm(carId: string, order: 'ASC' | 'DESC'): Promise<Anchor | null> {
     const row = await this.db.getFirstAsync<{ date: string; odometer_value: number; odometer_unit: string }>(
       `SELECT date, odometer_value, odometer_unit FROM records

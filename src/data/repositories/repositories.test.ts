@@ -174,3 +174,20 @@ test('migrate is a no-op the second time', async () => {
 
   expect(await cars.list()).toHaveLength(1);
 });
+
+test('an item lists the services that covered it, newest first', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const [oil] = await maintenance.list(car.id);
+
+  await records.addService(car.id, { date: '2026-01-01', service_type: 'oil_change', odometer: km(50000) }, [oil.id]);
+
+  await records.addService(car.id, { date: '2026-06-01', service_type: 'oil_change', odometer: km(60000), cost_minor: 5000 }, [oil.id]);
+
+  await records.addService(car.id, { date: '2026-07-01', service_type: 'brakes' }, []);
+
+  expect(await maintenance.historyFor(oil.id)).toEqual([
+    { id: expect.any(String), date: '2026-06-01', km: 60000, cost_minor: 5000 },
+    { id: expect.any(String), date: '2026-01-01', km: 50000, cost_minor: null },
+  ]);
+});

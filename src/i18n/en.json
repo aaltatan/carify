@@ -92,7 +92,8 @@
     "no_history": "Not serviced yet",
     "interval_required": "Set km, months, or both",
     "interval_distance": "Every",
-    "soon_distance": "Warn before"
+    "soon_distance": "Warn before",
+    "months": "months"
   },
   "log": {
     "service_title": "Log service",

@@ -4,7 +4,7 @@ import { CarRepository } from '../data/repositories/cars';
 import { RecordRepository } from '../data/repositories/records';
 import { renderWithApp, testDb } from '../test/render';
 import { router } from '../test/routerMock';
-import Garage from './index';
+import Garage from '../app/index';
 
 test('the garage lists every car with its due count', async () => {
   const db = await testDb();

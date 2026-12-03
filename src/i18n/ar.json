@@ -92,7 +92,8 @@
     "no_history": "لم تتم صيانته بعد",
     "interval_required": "حدد الكيلومترات أو الأشهر أو كليهما",
     "interval_distance": "كل",
-    "soon_distance": "التنبيه قبل"
+    "soon_distance": "التنبيه قبل",
+    "months": "أشهر"
   },
   "log": {
     "service_title": "تسجيل صيانة",
