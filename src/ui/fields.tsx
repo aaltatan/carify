@@ -1,8 +1,8 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { useT } from '@/i18n';
-import { StyleSheet, View } from 'react-native';
-import { Button, HelperText, Menu, TextInput } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Dialog, HelperText, Portal, RadioButton, TextInput } from 'react-native-paper';
 
 import { today } from '../domain/dates';
 import { type FamilyId, labelKey, units } from '../domain/units';
@@ -61,29 +61,33 @@ export function SelectField<V extends string>({
 
   const current = options.find((o) => o.value === value)?.label ?? value;
 
+  // A dialog, not a Menu: it needs no anchor measurement and scrolls for long lists.
   return (
     <View style={styles.field}>
-      <Menu
-        visible={open}
-        onDismiss={() => setOpen(false)}
-        anchor={
-          <Button mode="outlined" onPress={() => setOpen(true)} accessibilityLabel={label} contentStyle={styles.select}>
-            {`${label}: ${current}`}
-          </Button>
-        }
-      >
-        {options.map((o) => (
-          <Menu.Item
-            key={o.value}
-            title={o.label}
-            onPress={() => {
-              onChange(o.value);
+      <Button mode="outlined" onPress={() => setOpen(true)} accessibilityLabel={label} contentStyle={styles.select}>
+        {`${label}: ${current}`}
+      </Button>
+      <Portal>
+        <Dialog visible={open} onDismiss={() => setOpen(false)}>
+          <Dialog.Title>{label}</Dialog.Title>
+          <Dialog.ScrollArea style={styles.scroll}>
+            <ScrollView>
+              <RadioButton.Group
+                value={value}
+                onValueChange={(v) => {
+                  onChange(v as V);
 
-              setOpen(false);
-            }}
-          />
-        ))}
-      </Menu>
+                  setOpen(false);
+                }}
+              >
+                {options.map((o) => (
+                  <RadioButton.Item key={o.value} label={o.label} value={o.value} />
+                ))}
+              </RadioButton.Group>
+            </ScrollView>
+          </Dialog.ScrollArea>
+        </Dialog>
+      </Portal>
     </View>
   );
 }
@@ -168,4 +172,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   grow: { flex: 1 },
   select: { justifyContent: 'flex-start' },
+  scroll: { maxHeight: 420, paddingHorizontal: 0 },
 });

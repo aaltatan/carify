@@ -1,4 +1,4 @@
-import { costPerKm, type Spend, toSpends, totalsByCategory, totalsByMonth, totalsByServiceType, totalsByYear } from './reports';
+import { costPerKm, distanceDriven, type Spend, toSpends, totalsByCategory, totalsByMonth, totalsByServiceType, totalsByYear } from './reports';
 
 const rec = (kind: string, date: string, data: object) => ({ id: date + kind, car_id: 'c', kind, date, created_at: '', data: { date, ...data } }) as never;
 
@@ -56,4 +56,18 @@ test('cost per km', () => {
   expect(costPerKm(spends, 1000)).toBeCloseTo(72, 7);
 
   expect(costPerKm(spends, 0)).toBeNull();
+});
+
+test('distance driven is the spread of readings inside the period', () => {
+  const readings = [
+    { date: '2025-12-20', km: 900 },
+    { date: '2026-01-05', km: 1000 },
+    { date: '2026-06-01', km: 6000 },
+    { date: '2026-03-01', km: 3000 },
+    { date: '2027-01-02', km: 9000 },
+  ];
+
+  expect(distanceDriven(readings, '2026-01-01', '2026-12-31')).toBe(5000);
+
+  expect(distanceDriven(readings.slice(0, 2), '2026-01-01', '2026-12-31')).toBe(0);
 });

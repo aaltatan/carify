@@ -101,3 +101,14 @@ export function costPerKm(spends: readonly Spend[], distanceKm: number): number 
 
   return spends.reduce((sum, spend) => sum + spend.amount_minor, 0) / distanceKm;
 }
+
+/** km driven within [from, to]: the highest reading in the period minus the lowest; 0 with fewer than two. */
+export function distanceDriven(readings: readonly { date: string; km: number }[], from: string, to: string): number {
+  const inside = readings.filter((r) => r.date >= from && r.date <= to).map((r) => r.km);
+
+  if (inside.length < 2) {
+    return 0;
+  }
+
+  return Math.max(...inside) - Math.min(...inside);
+}
