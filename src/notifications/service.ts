@@ -19,6 +19,7 @@ export class NotificationService {
   async setup(): Promise<boolean> {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: this.t('notifications.channel'),
+      // eslint-disable-next-line import/namespace -- exported at runtime through a nested export *
       importance: Notifications.AndroidImportance.DEFAULT,
     });
 
