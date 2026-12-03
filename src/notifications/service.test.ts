@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { migrate } from '../data/migrations';
 import { CarRepository } from '../data/repositories/cars';
@@ -123,8 +124,6 @@ test('a reminder scheduled for 09:00 survives the app opening at 08:00 that day'
 });
 
 test('on web, where notifications are unsupported, reminders are skipped without errors', async () => {
-  const { Platform } = require('react-native');
-
   const os = Platform.OS;
 
   Platform.OS = 'web';
