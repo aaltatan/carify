@@ -5,6 +5,7 @@ import { Button, HelperText, List, SegmentedButtons, Text } from 'react-native-p
 
 import { BackupError, importBackup } from '@/data/backup';
 import { pickBackupFile, shareBackup } from '@/data/backupFiles';
+import { changeCurrency } from '@/data/currency';
 import { isCurrency } from '@/domain/money';
 import { parseLocaleNumber } from '@/domain/numbers';
 import { labelKey, units } from '@/domain/units';
@@ -60,7 +61,11 @@ export default function Settings() {
       return;
     }
 
-    await setPref('currency', code);
+    if (code !== prefs.currency) {
+      await changeCurrency(db, prefs.currency, code);
+
+      await setPref('currency', code);
+    }
 
     await setPref('soon_km', Math.round(km!));
 

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { pickBackupFile } from '../data/backupFiles';
 import { CarRepository } from '../data/repositories/cars';
+import { RecordRepository } from '../data/repositories/records';
 import { SettingsRepository } from '../data/repositories/settings';
 import { renderWithApp, testDb } from '../test/render';
 import Settings from '../app/settings';
@@ -50,4 +51,24 @@ test('a corrupt backup is refused and nothing changes', async () => {
   expect(await screen.findByText(/not a valid Carify backup/)).toBeTruthy();
 
   expect(await new CarRepository(db).list()).toHaveLength(1);
+});
+
+test('saving a currency with other decimals keeps past amounts worth the same', async () => {
+  const db = await testDb();
+
+  const car = await new CarRepository(db).create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const records = new RecordRepository(db);
+
+  await records.addExpense(car.id, { date: '2026-01-01', category: 'tolls', amount_minor: 1250 });
+
+  await renderWithApp(<Settings />, db);
+
+  await fireEvent.changeText(await screen.findByLabelText('Currency'), 'kwd');
+
+  await fireEvent.press(screen.getByText('Save'));
+
+  await waitFor(async () => expect(await new SettingsRepository(db).get('currency', 'USD')).toBe('KWD'));
+
+  expect((await records.list(car.id))[0].data).toMatchObject({ amount_minor: 12500 });
 });
