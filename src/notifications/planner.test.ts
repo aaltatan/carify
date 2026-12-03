@@ -67,7 +67,7 @@ test('a registration expiring in 45 days is scheduled 15 days from today', () =>
 
   expect(plan.now).toEqual([]);
 
-  expect(plan.scheduled.map((s) => s.at)).toEqual(['2026-06-16T09:00']);
+  expect(plan.scheduled.map((s) => s.at)).toEqual(['2026-06-16T09:00', '2026-07-16T09:00']);
 });
 
 test('a document expiring within 30 days is notified now', () => {
@@ -112,4 +112,23 @@ describe('timestamps', () => {
 
     expect(planNotifications([d], [], log, '2026-06-10T10:00')).toEqual({ now: [], scheduled: [] });
   });
+});
+
+test('an expired document is notified as due, not as due soon', () => {
+  const doc: DocDue = { id: 'car1:insurance', item: 'Insurance', car: 'Corolla', date: '2026-05-01' };
+
+  const plan = planNotifications([], [doc], new Map(), TODAY);
+
+  expect(plan.now.map((n) => n.status)).toEqual(['overdue']);
+});
+
+test('a document also gets a notice on the day it expires', () => {
+  const doc: DocDue = { id: 'car1:registration', item: 'Registration', car: 'Corolla', date: '2026-07-16' };
+
+  const plan = planNotifications([], [doc], new Map(), TODAY);
+
+  expect(plan.scheduled.map((s) => [s.notice.status, s.at])).toEqual([
+    ['soon', '2026-06-16T09:00'],
+    ['overdue', '2026-07-16T09:00'],
+  ]);
 });

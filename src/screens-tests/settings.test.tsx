@@ -72,3 +72,21 @@ test('saving a currency with other decimals keeps past amounts worth the same', 
 
   expect((await records.list(car.id))[0].data).toMatchObject({ amount_minor: 12500 });
 });
+
+test('importing a backup applies its settings on screen', async () => {
+  const source = await testDb();
+
+  await new SettingsRepository(source).set('unit.length', 'mi');
+
+  const { exportBackup } = jest.requireActual('../data/backup');
+
+  (pickBackupFile as jest.Mock).mockResolvedValue(await exportBackup(source));
+
+  const db = await testDb();
+
+  await renderWithApp(<Settings />, db);
+
+  await fireEvent.press(await screen.findByText('Import backup'));
+
+  expect(await screen.findByText('Distance: mi')).toBeTruthy();
+});

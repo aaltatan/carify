@@ -15,7 +15,8 @@
     "title": "Garage",
     "empty": "No cars yet. Add your first car to start tracking it.",
     "add_car": "Add car",
-    "due_count": "{{count}} due",
+    "due_count_one": "{{count}} item due",
+    "due_count_other": "{{count}} items due",
     "all_good": "All good",
     "settings": "Settings",
     "archived": "Archived cars",
@@ -130,7 +131,7 @@
     "by_month": "By month",
     "by_category": "By category",
     "by_service": "By service",
-    "cost_per_km": "Cost per km",
+    "cost_per_km": "Cost per {{unit}}",
     "avg_efficiency": "Average fuel efficiency",
     "total": "Total",
     "no_data": "No payments recorded for this period"

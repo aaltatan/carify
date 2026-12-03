@@ -43,17 +43,26 @@ export async function initI18n(language: Language): Promise<typeof i18n> {
   return i18n;
 }
 
+/** Sets the layout direction for the language; it applies from the next reload. Returns whether it changed. */
+export function setDirection(language: Language): boolean {
+  const rtl = language === 'ar';
+
+  if (I18nManager.isRTL === rtl) {
+    return false;
+  }
+
+  I18nManager.allowRTL(rtl);
+
+  I18nManager.forceRTL(rtl);
+
+  return true;
+}
+
 /** Switches language; when the layout direction changes the app must reload for RTL to apply. */
 export async function applyLanguage(language: Language): Promise<void> {
   await initI18n(language);
 
-  const rtl = language === 'ar';
-
-  if (I18nManager.isRTL !== rtl) {
-    I18nManager.allowRTL(rtl);
-
-    I18nManager.forceRTL(rtl);
-
+  if (setDirection(language)) {
     const Updates = await import('expo-updates');
 
     await Updates.reloadAsync();

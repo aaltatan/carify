@@ -31,7 +31,7 @@ const FAMILY: Record<PrefUnitKey, Parameters<typeof labelKey>[0]> = {
 export default function Settings() {
   const { t } = useT();
 
-  const { db, prefs, setPref, afterWrite } = useApp();
+  const { db, prefs, setPref, afterWrite, reloadPrefs } = useApp();
 
   const [currency, setCurrency] = useState(prefs.currency);
 
@@ -83,6 +83,8 @@ export default function Settings() {
       const result = await importBackup(db, raw);
 
       await afterWrite();
+
+      await reloadPrefs();
 
       setBackupMessage({ text: t('settings.import_done', result), error: false });
     } catch (error) {
@@ -138,7 +140,7 @@ export default function Settings() {
       </Button>
 
       <List.Subheader>{t('settings.backup')}</List.Subheader>
-      <Button mode="outlined" icon="export" onPress={() => shareBackup(db)} style={styles.button}>
+      <Button mode="outlined" icon="export" onPress={() => shareBackup(db).catch((error) => console.warn('backup not exported', error))} style={styles.button}>
         {t('settings.export')}
       </Button>
       <Button mode="outlined" icon="import" onPress={importFile} style={styles.button}>

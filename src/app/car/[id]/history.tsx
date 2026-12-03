@@ -44,10 +44,11 @@ export default function History() {
       {
         text: t('common.delete'),
         style: 'destructive',
-        onPress: async () => {
-          await records.softDelete(record.id);
-
-          await afterWrite();
+        onPress: () => {
+          records
+            .softDelete(record.id)
+            .then(afterWrite)
+            .catch((error) => console.warn('entry not deleted', error));
         },
       },
     ]);

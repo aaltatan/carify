@@ -76,15 +76,21 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
   for (const doc of docs) {
     const d = { id: doc.id, dueDate: doc.date, dueKm: null, item: doc.item, car: doc.car };
 
-    const n = notice(d, 'soon');
+    if (doc.date <= today) {
+      showNow(notice(d, 'overdue'));
+
+      continue;
+    }
 
     const remindOn = addDays(doc.date, -DOC_LEAD_DAYS);
 
     if (remindOn <= today) {
-      showNow(n);
+      showNow(notice(d, 'soon'));
     } else {
-      schedule(n, remindOn);
+      schedule(notice(d, 'soon'), remindOn);
     }
+
+    schedule(notice(d, 'overdue'), doc.date);
   }
 
   return plan;

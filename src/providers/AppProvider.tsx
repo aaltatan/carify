@@ -9,7 +9,7 @@ import { MaintenanceRepository } from '../data/repositories/maintenance';
 import { RecordRepository } from '../data/repositories/records';
 import { type SettingKey, SettingsRepository } from '../data/repositories/settings';
 import { nowLocal } from '../domain/dates';
-import { initI18n, type Language, pickLanguage } from '../i18n';
+import { applyLanguage, initI18n, type Language, pickLanguage, setDirection } from '../i18n';
 import { NotificationService } from '../notifications/service';
 import { DEFAULT_PREFS, type Prefs } from './prefs';
 
@@ -26,6 +26,8 @@ type App = {
   version: number;
   /** Call after saving anything: reloads screens and recomputes reminders in the background. */
   afterWrite(): Promise<void>;
+  /** Rereads every preference from the database, after a backup import replaced them. */
+  reloadPrefs(): Promise<void>;
 };
 
 const AppContext = createContext<App | null>(null);
@@ -72,7 +74,7 @@ async function openDefaultDb(): Promise<Db> {
   };
 }
 
-type Core = Omit<App, 'prefs' | 'setPref' | 'version' | 'afterWrite' | 'notifications'> & { prefs: Prefs };
+type Core = Omit<App, 'prefs' | 'setPref' | 'version' | 'afterWrite' | 'reloadPrefs' | 'notifications'> & { prefs: Prefs };
 
 /** Opens the database (or uses the given one, in tests), migrates it and loads preferences. */
 export function AppProvider({ db: given, children }: { db?: Db; children: ReactNode }) {
@@ -98,6 +100,10 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
 
       await initI18n(loaded.language);
 
+      // No reload here: a stored language whose direction differs (a restored backup, a device
+      // language change) gets its layout from the next start, which avoids a reload loop.
+      setDirection(loaded.language);
+
       if (!cancelled) {
         setPrefs(loaded);
 
@@ -110,7 +116,7 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
           prefs: loaded,
         });
       }
-    })();
+    })().catch((error) => console.error('app storage could not be opened', error));
 
     return () => {
       cancelled = true;
@@ -138,12 +144,24 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
     [core],
   );
 
+  const reloadPrefs = useCallback(async () => {
+    const loaded = await loadPrefs(core!.settings);
+
+    setPrefs(loaded);
+
+    setVersion((v) => v + 1);
+
+    if (loaded.language !== prefs?.language) {
+      await applyLanguage(loaded.language);
+    }
+  }, [core, prefs?.language]);
+
   if (core === null || prefs === null || notifications === null) {
     return null;
   }
 
   return (
-    <AppContext.Provider value={{ ...core, prefs, setPref, version, afterWrite, notifications }}>
+    <AppContext.Provider value={{ ...core, prefs, setPref, version, afterWrite, reloadPrefs, notifications }}>
       {children}
     </AppContext.Provider>
   );
@@ -168,11 +186,13 @@ export function useLoad<T>(loader: (app: App) => Promise<T>, deps: unknown[] = [
   useEffect(() => {
     let cancelled = false;
 
-    loader(app).then((v) => {
-      if (!cancelled) {
-        setValue(v);
-      }
-    });
+    loader(app)
+      .then((v) => {
+        if (!cancelled) {
+          setValue(v);
+        }
+      })
+      .catch((error) => console.warn('screen data not loaded', error));
 
     return () => {
       cancelled = true;

@@ -35,3 +35,9 @@ test('empty and invalid input give null', () => {
 test('a comma before exactly three digits is a thousands mark', () => {
   expect(parseLocaleNumber('12,500')).toBe(12500);
 });
+
+test('the arabic comma works like a latin comma', () => {
+  expect(parseLocaleNumber('١،٥')).toBe(1.5);
+
+  expect(parseLocaleNumber('12،500')).toBe(12500);
+});

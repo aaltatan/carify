@@ -55,6 +55,11 @@ function parseIntervals(text: IntervalText, store: (v: number | null) => number 
     return null;
   }
 
+  // 0 (or 0.3 months, which rounds to 0) is a typo, not a missing interval: say "not valid".
+  if (values.some((v) => v !== null && Math.round(v) < 1)) {
+    return null;
+  }
+
   const [distance, months, soonDistance, soonDays] = values;
 
   return {

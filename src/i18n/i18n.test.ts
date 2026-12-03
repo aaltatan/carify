@@ -2,7 +2,7 @@ import * as enums from '../domain/enums';
 import { labelKey, units } from '../domain/units';
 import ar from './ar.json';
 import en from './en.json';
-import { ENUM_GROUPS, pickLanguage } from './index';
+import i18n, { ENUM_GROUPS, pickLanguage } from './index';
 
 const flatten = (obj: object, prefix = ''): string[] =>
   Object.entries(obj).flatMap(([k, v]) =>
@@ -11,8 +11,11 @@ const flatten = (obj: object, prefix = ''): string[] =>
 
 const has = (dict: object, key: string) => flatten(dict).includes(key);
 
+// Plural variants differ by language (Arabic has six), so compare keys without the suffix.
+const baseKeys = (dict: object) => [...new Set(flatten(dict).map((k) => k.replace(/_(zero|one|two|few|many|other)$/, '')))].sort();
+
 test('english and arabic have identical key sets', () => {
-  expect(flatten(ar).sort()).toEqual(flatten(en).sort());
+  expect(baseKeys(ar)).toEqual(baseKeys(en));
 });
 
 test('no translation is empty', () => {
@@ -47,4 +50,22 @@ test('the first launch picks arabic only for arabic devices', () => {
   expect(pickLanguage('fr')).toBe('en');
 
   expect(pickLanguage(null)).toBe('en');
+});
+
+test('counts use the plural form of each language', async () => {
+  await i18n.changeLanguage('ar');
+
+  expect(i18n.t('garage.due_count', { count: 1 })).toBe('بند واحد مستحق');
+
+  expect(i18n.t('garage.due_count', { count: 2 })).toBe('بندان مستحقان');
+
+  expect(i18n.t('garage.due_count', { count: 3 })).toBe('3 بنود مستحقة');
+
+  expect(i18n.t('garage.due_count', { count: 11 })).toBe('11 بندًا مستحقًا');
+
+  await i18n.changeLanguage('en');
+
+  expect(i18n.t('garage.due_count', { count: 1 })).toBe('1 item due');
+
+  expect(i18n.t('garage.due_count', { count: 4 })).toBe('4 items due');
 });

@@ -15,6 +15,7 @@ import {
   totalsByYear,
 } from '@/domain/reports';
 import type { FuelLog } from '@/domain/schemas';
+import { labelKey, units } from '@/domain/units';
 import { useT } from '@/i18n';
 import { useApp, useLoad } from '@/providers/AppProvider';
 import { BarList } from '@/ui/BarList';
@@ -88,9 +89,9 @@ export default function Reports() {
           {perKm !== null && (
             <>
               <Text variant="labelLarge" style={styles.gap}>
-                {t('reports.cost_per_km')}
+                {t('reports.cost_per_km', { unit: t(labelKey('length', prefs.length)) })}
               </Text>
-              <Text variant="titleLarge">{show(Math.round(perKm))}</Text>
+              <Text variant="titleLarge">{show(Math.round(perKm * units.convert(1, 'length', prefs.length, 'km')))}</Text>
             </>
           )}
           {efficiency !== null && (

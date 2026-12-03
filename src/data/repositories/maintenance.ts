@@ -1,3 +1,4 @@
+import { today as localDate } from '../../domain/dates';
 import type { FuelType } from '../../domain/enums';
 import {
   type Anchor,
@@ -134,7 +135,7 @@ export class MaintenanceRepository {
     const result: DueItem[] = [];
 
     for (const item of items) {
-      const anchor = anchorFor(await this.lastServiceFor(item.id), purchase, firstReading, item.created_at.slice(0, 10));
+      const anchor = anchorFor(await this.lastServiceFor(item.id), purchase, firstReading, localDate(new Date(item.created_at)));
 
       result.push({ ...item, ...computeDue(item, anchor, currentKm?.km ?? null, today) });
     }
