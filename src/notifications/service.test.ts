@@ -1,0 +1,71 @@
+/** @jest-environment node */
+import * as Notifications from 'expo-notifications';
+
+import { migrate } from '../data/migrations';
+import { CarRepository } from '../data/repositories/cars';
+import { RecordRepository } from '../data/repositories/records';
+import { openTestDb } from '../data/testDb';
+import { NotificationService } from './service';
+
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  AndroidImportance: { DEFAULT: 3 },
+  scheduleNotificationAsync: jest.fn(async () => 'id'),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  setNotificationChannelAsync: jest.fn(async () => null),
+}));
+
+const t = (key: string, options?: Record<string, unknown>) => `${key}${options ? JSON.stringify(options) : ''}`;
+
+const schedule = Notifications.scheduleNotificationAsync as jest.Mock;
+
+beforeEach(() => schedule.mockClear());
+
+test('an overdue item is shown once, and future points are rescheduled each time', async () => {
+  const db = await openTestDb();
+
+  await migrate(db);
+
+  const car = await new CarRepository(db).create({
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2019,
+    purchase_info: { date: '2020-01-01', price_minor: 0, odometer_at_purchase: { value: 0, unit: 'km' } },
+  });
+
+  await new RecordRepository(db).addReading(car.id, { date: '2026-06-01', odometer: { value: 200000, unit: 'km' } });
+
+  const service = new NotificationService(db, t);
+
+  await service.reconcile('2026-06-01');
+
+  const shownNow = schedule.mock.calls.filter(([request]) => request.trigger === null);
+
+  expect(shownNow.length).toBeGreaterThan(0);
+
+  expect(shownNow[0][0].content.title).toContain('notifications.overdue_title');
+
+  schedule.mockClear();
+
+  await service.reconcile('2026-06-01');
+
+  expect(schedule.mock.calls.filter(([request]) => request.trigger === null)).toEqual([]);
+
+  expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
+});
+
+test('archived cars are not notified', async () => {
+  const db = await openTestDb();
+
+  await migrate(db);
+
+  const cars = new CarRepository(db);
+
+  const car = await cars.create({ make: 'Old', model: 'Car', year: 1990, purchase_info: { date: '2000-01-01', price_minor: 0 } });
+
+  await cars.archive(car.id);
+
+  await new NotificationService(db, t).reconcile('2026-06-01');
+
+  expect(schedule).not.toHaveBeenCalled();
+});

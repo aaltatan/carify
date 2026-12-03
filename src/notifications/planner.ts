@@ -1,0 +1,82 @@
+import { addDays, daysBetween } from '../domain/dates';
+import type { DueResult } from '../domain/maintenance/due';
+
+export const NOTIFY_TIME = 'T09:00';
+
+export const DOC_LEAD_DAYS = 30;
+
+/** A maintenance item's due state, with display strings already translated. */
+export type Due = DueResult & { id: string; item: string; car: string; soonDays: number };
+
+/** An insurance or registration expiry date. */
+export type DocDue = { id: string; item: string; car: string; date: string };
+
+export type Notice = { key: string; status: 'soon' | 'overdue'; item: string; car: string };
+
+export type Plan = { now: Notice[]; scheduled: { notice: Notice; at: string }[] };
+
+/** Includes the due point, so after a service (a new due point) the item can notify again. */
+export function noticeKey(due: Pick<Due, 'id' | 'dueDate' | 'dueKm'>, status: Notice['status']): string {
+  return `${due.id}:${status}:${due.dueDate ?? ''}:${due.dueKm ?? ''}`;
+}
+
+/**
+ * Decides what to show now and what to schedule. `log` maps a notice key to the day it was
+ * shown or scheduled for; a key whose day has come counts as delivered.
+ */
+export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<string, string>, today: string): Plan {
+  const plan: Plan = { now: [], scheduled: [] };
+
+  const delivered = (key: string) => {
+    const day = log.get(key);
+
+    return day !== undefined && day <= today;
+  };
+
+  const notice = (d: Pick<Due, 'id' | 'dueDate' | 'dueKm' | 'item' | 'car'>, status: Notice['status']): Notice => ({
+    key: noticeKey(d, status),
+    status,
+    item: d.item,
+    car: d.car,
+  });
+
+  const schedule = (n: Notice, day: string) => {
+    if (daysBetween(today, day) > 0) {
+      plan.scheduled.push({ notice: n, at: `${day}${NOTIFY_TIME}` });
+    }
+  };
+
+  for (const due of dues) {
+    if (due.status !== 'ok') {
+      const n = notice(due, due.status);
+
+      if (!delivered(n.key)) {
+        plan.now.push(n);
+      }
+    }
+
+    if (due.dueDate !== null) {
+      schedule(notice(due, 'soon'), addDays(due.dueDate, -due.soonDays));
+
+      schedule(notice(due, 'overdue'), due.dueDate);
+    }
+  }
+
+  for (const doc of docs) {
+    const d = { id: doc.id, dueDate: doc.date, dueKm: null, item: doc.item, car: doc.car };
+
+    const n = notice(d, 'soon');
+
+    const remindOn = addDays(doc.date, -DOC_LEAD_DAYS);
+
+    if (remindOn <= today) {
+      if (!delivered(n.key)) {
+        plan.now.push(n);
+      }
+    } else {
+      schedule(n, remindOn);
+    }
+  }
+
+  return plan;
+}
