@@ -14,6 +14,7 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   setNotificationChannelAsync: jest.fn(async () => null),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
 }));
 
 const t = (key: string, options?: Record<string, unknown>) => `${key}${options ? JSON.stringify(options) : ''}`;
@@ -143,4 +144,35 @@ test('on web, where notifications are unsupported, reminders are skipped without
   } finally {
     Platform.OS = os;
   }
+});
+
+test('if the reminder channel cannot be created, reminders still go out on the default channel', async () => {
+  (Notifications.setNotificationChannelAsync as jest.Mock).mockRejectedValueOnce(new Error('NullPointerException'));
+
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+  const db = await openTestDb();
+
+  await migrate(db);
+
+  await new CarRepository(db).create({
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2019,
+    insurance_and_registration: { registration_expiry_date: '2026-09-10' },
+  });
+
+  const service = new NotificationService(db, t);
+
+  await expect(service.setup()).resolves.toBe(true);
+
+  await service.reconcile('2026-06-01T08:00');
+
+  const triggers = schedule.mock.calls.map(([r]) => r.trigger).filter(Boolean);
+
+  expect(triggers.length).toBeGreaterThan(0);
+
+  expect(triggers.every((trigger) => trigger.channelId === undefined)).toBe(true);
+
+  warn.mockRestore();
 });

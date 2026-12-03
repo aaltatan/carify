@@ -23,11 +23,14 @@ function Reminders() {
   const { notifications } = useApp();
 
   useEffect(() => {
-    notifications.setup().then(() => notifications.reconcile(nowLocal()));
+    notifications
+      .setup()
+      .then(() => notifications.reconcile(nowLocal()))
+      .catch((error) => console.warn('reminders not set up', error));
 
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        notifications.reconcile(nowLocal());
+        notifications.reconcile(nowLocal()).catch((error) => console.warn('reminders not updated', error));
       }
     });
 

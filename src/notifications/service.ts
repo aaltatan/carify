@@ -25,11 +25,18 @@ export class NotificationService {
       return false;
     }
 
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: this.t('notifications.channel'),
-      // eslint-disable-next-line import/namespace -- exported at runtime through a nested export *
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
+    // Expo Go's Android build can throw here; reminders then use the default channel instead.
+    try {
+      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        name: this.t('notifications.channel'),
+        // eslint-disable-next-line import/namespace -- exported at runtime through a nested export *
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+
+      this.channelId = CHANNEL_ID;
+    } catch (error) {
+      console.warn('reminder channel not created, using the default channel', error);
+    }
 
     const { granted } = await Notifications.requestPermissionsAsync();
 
@@ -37,6 +44,8 @@ export class NotificationService {
   }
 
   private running: Promise<void> = Promise.resolve();
+
+  private channelId: string | undefined;
 
   /**
    * Recomputes every car's reminders: shows what is due now, reschedules every future one.
@@ -74,7 +83,7 @@ export class NotificationService {
 
       await Notifications.scheduleNotificationAsync({
         content: this.content(notice),
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(y, m - 1, d, hh, mm), channelId: CHANNEL_ID },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(y, m - 1, d, hh, mm), channelId: this.channelId },
       });
 
       await this.log(notice.key, at);
