@@ -157,10 +157,21 @@ export class MaintenanceRepository {
       return null;
     }
 
-    const km =
-      row.odometer_value === null ? null : toKm({ date: row.date, odometer_value: row.odometer_value, odometer_unit: row.odometer_unit! });
+    if (row.odometer_value !== null) {
+      return { date: row.date, km: toKm({ date: row.date, odometer_value: row.odometer_value, odometer_unit: row.odometer_unit! }) };
+    }
 
-    return { date: row.date, km };
+    // Logged without km: take the last reading on or before that day, so km tracking continues.
+    const car = await this.db.getFirstAsync<{ car_id: string }>('SELECT car_id FROM maintenance_items WHERE id = ?', [itemId]);
+
+    const before = await this.db.getFirstAsync<{ date: string; odometer_value: number; odometer_unit: string }>(
+      `SELECT date, odometer_value, odometer_unit FROM records
+       WHERE car_id = ? AND deleted_at IS NULL AND odometer_value IS NOT NULL AND date <= ?
+       ORDER BY date DESC, created_at DESC, rowid DESC LIMIT 1`,
+      [car?.car_id ?? '', row.date],
+    );
+
+    return { date: row.date, km: before === null ? null : toKm(before) };
   }
 
   /** The services that covered this item, newest first, with their km and cost. */

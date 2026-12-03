@@ -9,14 +9,14 @@ export default function NewCar() {
 
   const router = useRouter();
 
-  const { cars, afterWrite } = useApp();
+  const { cars, prefs, afterWrite } = useApp();
 
   return (
     <>
       <Stack.Screen options={{ title: t('car.new_title') }} />
       <CarFormView
         onSubmit={async (profile) => {
-          const car = await cars.create(profile);
+          const car = await cars.create(profile, { soonKm: prefs.soon_km, soonDays: prefs.soon_days });
 
           await afterWrite();
 

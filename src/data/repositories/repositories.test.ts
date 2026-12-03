@@ -191,3 +191,27 @@ test('an item lists the services that covered it, newest first', async () => {
     { id: expect.any(String), date: '2026-01-01', km: 50000, cost_minor: null },
   ]);
 });
+
+test('a service logged without km takes its km from the last reading before it', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const oil = (await maintenance.list(car.id)).find((i) => i.service_type === 'oil_change')!;
+
+  await records.addReading(car.id, { date: '2026-01-01', odometer: km(50000) });
+
+  await records.addService(car.id, { date: '2026-01-10', service_type: 'oil_change' }, [oil.id]);
+
+  await records.addReading(car.id, { date: '2026-06-01', odometer: km(65000) });
+
+  const due = (await maintenance.dueList(car.id, '2026-06-02')).find((i) => i.id === oil.id);
+
+  expect(due).toMatchObject({ dueKm: 60000, status: 'overdue' });
+});
+
+test('new cars use the lead times from settings', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 }, { soonKm: 500, soonDays: 7 });
+
+  const [first] = await maintenance.list(car.id);
+
+  expect(first).toMatchObject({ soon_km: 500, soon_days: 7 });
+});

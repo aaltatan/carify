@@ -30,7 +30,7 @@ export class CarRepository {
   constructor(private readonly db: Db) {}
 
   /** Saves the car and seeds its preset maintenance schedule in one transaction. */
-  async create(input: unknown): Promise<Car> {
+  async create(input: unknown, leadTimes: { soonKm?: number; soonDays?: number } = {}): Promise<Car> {
     const profile = vehicleProfileSchema.parse(input);
 
     const id = newId();
@@ -43,7 +43,7 @@ export class CarRepository {
         [id, profile.make, profile.model, profile.year, profile.nickname ?? null, JSON.stringify(profile), now, now],
       );
 
-      await new MaintenanceRepository(this.db).seed(id, fuelOf(profile));
+      await new MaintenanceRepository(this.db).seed(id, fuelOf(profile), leadTimes.soonKm, leadTimes.soonDays);
     });
 
     return (await this.get(id))!;
