@@ -49,8 +49,21 @@ describe('fuel logs', () => {
     });
   });
 
-  test('partial fill ups are ignored', () => {
+  // car-care dropped partial fills (12.5 here); their litres were burned too, so they count.
+  test('partial fill ups count toward the next full tank', () => {
     const logs = [fuel('2024-01-01', 40, 1000), fuel('2024-01-10', 20, 1250, false), fuel('2024-01-15', 40, 1500)];
+
+    expect(averageFuelEfficiency(logs)?.value).toBeCloseTo(500 / 60, 7);
+  });
+
+  test('a partial fill between two full tanks is not lost', () => {
+    const logs = [fuel('2024-01-01', 40, 1000), fuel('2024-01-05', 20, 1300, false), fuel('2024-01-10', 20, 1600)];
+
+    expect(averageFuelEfficiency(logs)?.value).toBeCloseTo(15, 7);
+  });
+
+  test('partial fills before the first full tank are not counted', () => {
+    const logs = [fuel('2024-01-01', 30, 900, false), fuel('2024-01-02', 40, 1000), fuel('2024-01-15', 40, 1500)];
 
     expect(averageFuelEfficiency(logs)?.value).toBeCloseTo(12.5, 7);
   });

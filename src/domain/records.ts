@@ -10,26 +10,38 @@ const byDate = (a: FuelLog, b: FuelLog) => a.date.localeCompare(b.date);
 const km = (q: Quantity) => units.convert(q.value, 'length', q.unit, 'km');
 
 /**
- * Average efficiency between consecutive full-tank refuellings: only then does the added
- * volume cover the distance driven since the previous one.
+ * Average efficiency between consecutive full-tank refuellings with an odometer. Every litre added
+ * after one full tank, partial fills included, was burned covering the distance to the next one.
  */
 export function averageFuelEfficiency(logs: FuelLog[], unit = 'km/L'): Quantity | null {
-  const ordered = logs.filter(hasOdometer).filter((log) => log.is_full_tank).sort(byDate);
+  const ordered = [...logs].sort(byDate);
 
   let distance = 0;
 
   let volume = 0;
 
-  for (let i = 1; i < ordered.length; i++) {
-    const driven = km(ordered[i].odometer) - km(ordered[i - 1].odometer);
+  let lastFullKm: number | null = null;
 
-    if (driven <= 0) {
+  let added = 0;
+
+  for (const log of ordered) {
+    added += units.convert(log.volume.value, 'volume', log.volume.unit, 'l');
+
+    if (!log.is_full_tank || !hasOdometer(log)) {
       continue;
     }
 
-    distance += driven;
+    const at = km(log.odometer);
 
-    volume += units.convert(ordered[i].volume.value, 'volume', ordered[i].volume.unit, 'l');
+    if (lastFullKm !== null && at > lastFullKm) {
+      distance += at - lastFullKm;
+
+      volume += added;
+    }
+
+    lastFullKm = at;
+
+    added = 0;
   }
 
   if (distance === 0 || volume <= 0) {
