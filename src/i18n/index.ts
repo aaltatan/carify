@@ -27,17 +27,18 @@ export function pickLanguage(deviceLanguage: string | null): Language {
   return deviceLanguage === 'ar' ? 'ar' : 'en';
 }
 
+// Started when this module loads, so screens never render before i18next exists; the saved
+// language is applied later by initI18n. Resources are bundled, so the init is synchronous.
+i18n.use(initReactI18next).init({
+  resources: { en: { translation: en }, ar: { translation: ar } },
+  lng: 'en',
+  fallbackLng: 'en',
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});
+
 export async function initI18n(language: Language): Promise<typeof i18n> {
-  if (!i18n.isInitialized) {
-    await i18n.use(initReactI18next).init({
-      resources: { en: { translation: en }, ar: { translation: ar } },
-      lng: language,
-      fallbackLng: 'en',
-      interpolation: { escapeValue: false },
-    });
-  } else {
-    await i18n.changeLanguage(language);
-  }
+  await i18n.changeLanguage(language);
 
   return i18n;
 }
