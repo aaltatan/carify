@@ -28,13 +28,28 @@ export class NotificationService {
     return granted;
   }
 
-  /** Recomputes every car's reminders: shows what is due now, reschedules every future one. */
-  async reconcile(today: string): Promise<void> {
+  private running: Promise<void> = Promise.resolve();
+
+  /**
+   * Recomputes every car's reminders: shows what is due now, reschedules every future one.
+   * Calls run one after another, so two at once cannot both show the same notice.
+   */
+  reconcile(now: string): Promise<void> {
+    const run = this.running.then(() => this.reconcileNow(now));
+
+    this.running = run.catch(() => undefined);
+
+    return run;
+  }
+
+  private async reconcileNow(now: string): Promise<void> {
+    const today = now.slice(0, 10);
+
     const { dues, docs } = await this.collect(today);
 
     const rows = await this.db.getAllAsync<{ key: string; sent_at: string }>('SELECT key, sent_at FROM notification_log', []);
 
-    const plan = planNotifications(dues, docs, new Map(rows.map((r) => [r.key, r.sent_at])), today);
+    const plan = planNotifications(dues, docs, new Map(rows.map((r) => [r.key, r.sent_at])), now);
 
     await Notifications.cancelAllScheduledNotificationsAsync();
 
@@ -50,13 +65,13 @@ export class NotificationService {
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(y, m - 1, d, hh, mm), channelId: CHANNEL_ID },
       });
 
-      await this.log(notice.key, date);
+      await this.log(notice.key, at);
     }
 
     for (const notice of plan.now) {
       await Notifications.scheduleNotificationAsync({ content: this.content(notice), trigger: null });
 
-      await this.log(notice.key, today);
+      await this.log(notice.key, now);
     }
   }
 
@@ -66,10 +81,10 @@ export class NotificationService {
     return { title: this.t(key, { item: notice.item }), body: notice.car };
   }
 
-  private async log(key: string, day: string): Promise<void> {
+  private async log(key: string, at: string): Promise<void> {
     await this.db.runAsync(
       'INSERT INTO notification_log (key, sent_at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET sent_at = excluded.sent_at',
-      [key, day],
+      [key, at],
     );
   }
 

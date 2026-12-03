@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { MD3LightTheme, PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { today } from '../domain/dates';
+import { nowLocal } from '../domain/dates';
 import '../i18n';
 import { AppProvider, useApp } from '../providers/AppProvider';
 
@@ -23,11 +23,11 @@ function Reminders() {
   const { notifications } = useApp();
 
   useEffect(() => {
-    notifications.setup().then(() => notifications.reconcile(today()));
+    notifications.setup().then(() => notifications.reconcile(nowLocal()));
 
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        notifications.reconcile(today());
+        notifications.reconcile(nowLocal());
       }
     });
 

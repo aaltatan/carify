@@ -1,6 +1,6 @@
 import { type Due, type DocDue, noticeKey, planNotifications } from './planner';
 
-const TODAY = '2026-06-01';
+const TODAY = '2026-06-01T10:00';
 
 const due = (over: Partial<Due>): Due => ({
   id: 'oil',
@@ -47,7 +47,7 @@ test('a due date 10 days ahead notifies soon now and schedules the due day', () 
 });
 
 test('nothing is scheduled in the past or for today', () => {
-  const plan = planNotifications([due({ status: 'overdue', dueDate: TODAY })], [], new Map(), TODAY);
+  const plan = planNotifications([due({ status: 'overdue', dueDate: TODAY.slice(0, 10) })], [], new Map(), TODAY);
 
   expect(plan.scheduled).toEqual([]);
 });
@@ -82,4 +82,34 @@ test('the key changes when the due point changes, so a new due point notifies ag
 
 test('ok items with no due date produce nothing', () => {
   expect(planNotifications([due({ dueKm: 99999 })], [], new Map(), TODAY)).toEqual({ now: [], scheduled: [] });
+});
+
+describe('timestamps', () => {
+  test('opening the app before 09:00 on the due day does not lose the reminder', () => {
+    const d = due({ status: 'overdue', dueDate: '2026-06-10' });
+
+    const log = new Map([[noticeKey(d, 'overdue'), '2026-06-10T09:00']]);
+
+    const plan = planNotifications([d], [], log, '2026-06-10T08:00');
+
+    expect([...plan.now.map((n) => n.key), ...plan.scheduled.map((s) => s.notice.key)]).toContain(noticeKey(d, 'overdue'));
+  });
+
+  test('a notice shown now is not also scheduled for later the same day', () => {
+    const d = due({ status: 'overdue', dueDate: '2026-06-10' });
+
+    const plan = planNotifications([d], [], new Map(), '2026-06-10T08:00');
+
+    expect(plan.now.map((n) => n.key)).toEqual([noticeKey(d, 'overdue')]);
+
+    expect(plan.scheduled).toEqual([]);
+  });
+
+  test('after 09:00 on the due day a fired reminder is not repeated', () => {
+    const d = due({ status: 'overdue', dueDate: '2026-06-10' });
+
+    const log = new Map([[noticeKey(d, 'overdue'), '2026-06-10T09:00']]);
+
+    expect(planNotifications([d], [], log, '2026-06-10T10:00')).toEqual({ now: [], scheduled: [] });
+  });
 });

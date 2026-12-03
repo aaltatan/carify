@@ -8,7 +8,7 @@ import { CarRepository } from '../data/repositories/cars';
 import { MaintenanceRepository } from '../data/repositories/maintenance';
 import { RecordRepository } from '../data/repositories/records';
 import { type SettingKey, SettingsRepository } from '../data/repositories/settings';
-import { today } from '../domain/dates';
+import { nowLocal } from '../domain/dates';
 import { initI18n, type Language, pickLanguage } from '../i18n';
 import { NotificationService } from '../notifications/service';
 import { DEFAULT_PREFS, type Prefs } from './prefs';
@@ -122,7 +122,7 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
   const afterWrite = useCallback(async () => {
     setVersion((v) => v + 1);
 
-    await notifications?.reconcile(today());
+    await notifications?.reconcile(nowLocal());
   }, [notifications]);
 
   const setPref = useCallback(

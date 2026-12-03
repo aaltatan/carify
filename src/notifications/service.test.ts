@@ -37,7 +37,7 @@ test('an overdue item is shown once, and future points are rescheduled each time
 
   const service = new NotificationService(db, t);
 
-  await service.reconcile('2026-06-01');
+  await service.reconcile('2026-06-01T08:00');
 
   const shownNow = schedule.mock.calls.filter(([request]) => request.trigger === null);
 
@@ -47,7 +47,7 @@ test('an overdue item is shown once, and future points are rescheduled each time
 
   schedule.mockClear();
 
-  await service.reconcile('2026-06-01');
+  await service.reconcile('2026-06-01T08:00');
 
   expect(schedule.mock.calls.filter(([request]) => request.trigger === null)).toEqual([]);
 
@@ -65,7 +65,55 @@ test('archived cars are not notified', async () => {
 
   await cars.archive(car.id);
 
-  await new NotificationService(db, t).reconcile('2026-06-01');
+  await new NotificationService(db, t).reconcile('2026-06-01T08:00');
 
   expect(schedule).not.toHaveBeenCalled();
+});
+
+test('two reconciles at once show each notice only once', async () => {
+  const db = await openTestDb();
+
+  await migrate(db);
+
+  const car = await new CarRepository(db).create({
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2019,
+    purchase_info: { date: '2020-01-01', price_minor: 0, odometer_at_purchase: { value: 0, unit: 'km' } },
+  });
+
+  await new RecordRepository(db).addReading(car.id, { date: '2026-06-01', odometer: { value: 200000, unit: 'km' } });
+
+  const service = new NotificationService(db, t);
+
+  await Promise.all([service.reconcile('2026-06-01T08:00'), service.reconcile('2026-06-01T08:00')]);
+
+  const keys = schedule.mock.calls.filter(([r]) => r.trigger === null).map(([r]) => r.content.title);
+
+  expect(keys.length).toBe(new Set(keys).size);
+});
+
+test('a reminder scheduled for 09:00 survives the app opening at 08:00 that day', async () => {
+  const db = await openTestDb();
+
+  await migrate(db);
+
+  await new CarRepository(db).create({
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2019,
+    insurance_and_registration: { registration_expiry_date: '2026-07-10' },
+  });
+
+  const service = new NotificationService(db, t);
+
+  await service.reconcile('2026-06-09T12:00');
+
+  schedule.mockClear();
+
+  await service.reconcile('2026-06-10T08:00');
+
+  const titles = schedule.mock.calls.map(([r]) => r.content.title);
+
+  expect(titles.some((title) => title.includes('notifications.registration'))).toBe(true);
 });

@@ -34,3 +34,10 @@ export function today(now = new Date()): string {
 
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+/** Local date and time to the minute, 'YYYY-MM-DDTHH:mm'; sorts as a string. */
+export function nowLocal(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  return `${today(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}

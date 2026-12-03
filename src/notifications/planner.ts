@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '../domain/dates';
+import { addDays } from '../domain/dates';
 import type { DueResult } from '../domain/maintenance/due';
 
 export const NOTIFY_TIME = 'T09:00';
@@ -21,17 +21,22 @@ export function noticeKey(due: Pick<Due, 'id' | 'dueDate' | 'dueKm'>, status: No
 }
 
 /**
- * Decides what to show now and what to schedule. `log` maps a notice key to the day it was
- * shown or scheduled for; a key whose day has come counts as delivered.
+ * Decides what to show now and what to schedule. `log` maps a notice key to the local time
+ * ('YYYY-MM-DDTHH:mm') it was shown or is scheduled for; a key counts as delivered only once
+ * that time has passed, so cancelling and rescheduling never drops a pending reminder.
  */
-export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<string, string>, today: string): Plan {
+export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<string, string>, now: string): Plan {
   const plan: Plan = { now: [], scheduled: [] };
 
-  const delivered = (key: string) => {
-    const day = log.get(key);
+  const today = now.slice(0, 10);
 
-    return day !== undefined && day <= today;
+  const delivered = (key: string) => {
+    const at = log.get(key);
+
+    return at !== undefined && at <= now;
   };
+
+  const shownNow = new Set<string>();
 
   const notice = (d: Pick<Due, 'id' | 'dueDate' | 'dueKm' | 'item' | 'car'>, status: Notice['status']): Notice => ({
     key: noticeKey(d, status),
@@ -41,18 +46,24 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
   });
 
   const schedule = (n: Notice, day: string) => {
-    if (daysBetween(today, day) > 0) {
-      plan.scheduled.push({ notice: n, at: `${day}${NOTIFY_TIME}` });
+    const at = `${day}${NOTIFY_TIME}`;
+
+    if (at > now && !shownNow.has(n.key)) {
+      plan.scheduled.push({ notice: n, at });
+    }
+  };
+
+  const showNow = (n: Notice) => {
+    shownNow.add(n.key);
+
+    if (!delivered(n.key)) {
+      plan.now.push(n);
     }
   };
 
   for (const due of dues) {
     if (due.status !== 'ok') {
-      const n = notice(due, due.status);
-
-      if (!delivered(n.key)) {
-        plan.now.push(n);
-      }
+      showNow(notice(due, due.status));
     }
 
     if (due.dueDate !== null) {
@@ -70,9 +81,7 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
     const remindOn = addDays(doc.date, -DOC_LEAD_DAYS);
 
     if (remindOn <= today) {
-      if (!delivered(n.key)) {
-        plan.now.push(n);
-      }
+      showNow(n);
     } else {
       schedule(n, remindOn);
     }
