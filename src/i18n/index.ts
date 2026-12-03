@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { initReactI18next, useTranslation } from 'react-i18next';
 import { I18nManager } from 'react-native';
 
 import * as enums from '../domain/enums';
@@ -60,3 +60,12 @@ export async function applyLanguage(language: Language): Promise<void> {
 }
 
 export default i18n;
+
+export type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** useTranslation with a plain string-key t(), since most keys here are built from enum values. */
+export function useT(): { t: Translate; language: Language } {
+  const { t, i18n: instance } = useTranslation();
+
+  return { t: t as unknown as Translate, language: instance.language as Language };
+}

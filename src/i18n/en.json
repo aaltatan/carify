@@ -81,9 +81,7 @@
   },
   "maintenance": {
     "title": "Maintenance schedule",
-    "interval_km": "Every (km)",
     "interval_months": "Every (months)",
-    "soon_km": "Warn before (km)",
     "soon_days": "Warn before (days)",
     "enabled": "Track this item",
     "add_item": "Add item",
@@ -92,7 +90,9 @@
     "due_on": "Due {{date}}",
     "history": "History",
     "no_history": "Not serviced yet",
-    "interval_required": "Set km, months, or both"
+    "interval_required": "Set km, months, or both",
+    "interval_distance": "Every",
+    "soon_distance": "Warn before"
   },
   "log": {
     "service_title": "Log service",
@@ -141,7 +141,6 @@
     "unit_length": "Distance",
     "unit_volume": "Volume",
     "unit_pressure": "Tire pressure",
-    "unit_temperature": "Temperature",
     "unit_fuel_efficiency": "Fuel efficiency",
     "reminders": "Reminders for new items",
     "backup": "Backup",
@@ -265,15 +264,66 @@
     "ZR": "ZR (high speed radial)"
   },
   "units": {
-    "length": { "mm": "mm", "cm": "cm", "m": "m", "km": "km", "in": "in", "mi": "mi" },
-    "mass": { "g": "g", "kg": "kg", "lb": "lb", "oz": "oz", "ton": "t", "short_ton": "short ton", "long_ton": "long ton" },
-    "volume": { "l": "L", "ml": "mL", "cc": "cc", "m3": "m³", "in3": "in³", "ft3": "ft³", "gal": "US gal", "uk_gal": "UK gal" },
-    "pressure": { "psi": "psi", "bar": "bar", "kPa": "kPa" },
-    "speed": { "km/h": "km/h", "mi/h": "mph" },
-    "fuel_efficiency": { "mi/gal": "mpg (US)", "km/L": "km/L" },
-    "energy": { "kWh": "kWh", "Wh": "Wh", "MJ": "MJ", "kJ": "kJ", "J": "J" },
-    "voltage": { "mV": "mV", "V": "V", "kV": "kV" },
-    "temperature": { "C": "°C", "F": "°F", "K": "K" },
-    "battery_level": { "%": "%", "V": "V" }
+    "length": {
+      "mm": "mm",
+      "cm": "cm",
+      "m": "m",
+      "km": "km",
+      "in": "in",
+      "mi": "mi"
+    },
+    "mass": {
+      "g": "g",
+      "kg": "kg",
+      "lb": "lb",
+      "oz": "oz",
+      "ton": "t",
+      "short_ton": "short ton",
+      "long_ton": "long ton"
+    },
+    "volume": {
+      "l": "L",
+      "ml": "mL",
+      "cc": "cc",
+      "m3": "m³",
+      "in3": "in³",
+      "ft3": "ft³",
+      "gal": "US gal",
+      "uk_gal": "UK gal"
+    },
+    "pressure": {
+      "psi": "psi",
+      "bar": "bar",
+      "kPa": "kPa"
+    },
+    "speed": {
+      "km/h": "km/h",
+      "mi/h": "mph"
+    },
+    "fuel_efficiency": {
+      "mi/gal": "mpg (US)",
+      "km/L": "km/L"
+    },
+    "energy": {
+      "kWh": "kWh",
+      "Wh": "Wh",
+      "MJ": "MJ",
+      "kJ": "kJ",
+      "J": "J"
+    },
+    "voltage": {
+      "mV": "mV",
+      "V": "V",
+      "kV": "kV"
+    },
+    "temperature": {
+      "C": "°C",
+      "F": "°F",
+      "K": "K"
+    },
+    "battery_level": {
+      "%": "%",
+      "V": "V"
+    }
   }
 }
