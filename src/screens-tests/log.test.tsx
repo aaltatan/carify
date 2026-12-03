@@ -101,3 +101,25 @@ test('a required field left empty blocks the save', async () => {
 
   expect(router.back).not.toHaveBeenCalled();
 });
+
+test('a failure while recomputing reminders does not undo or repeat the save', async () => {
+  (Notifications.cancelAllScheduledNotificationsAsync as jest.Mock).mockRejectedValueOnce(new Error('native failure'));
+
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+  setParams({ id: carId, kind: 'expense' });
+
+  await renderWithApp(<Log />, db);
+
+  await fireEvent.changeText(await screen.findByLabelText('Amount (USD)'), '3');
+
+  await fireEvent.press(screen.getByText('Save'));
+
+  await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+
+  expect(screen.queryByText('Not valid')).toBeNull();
+
+  expect(await new RecordRepository(db).list(carId, 'expense')).toHaveLength(1);
+
+  warn.mockRestore();
+});

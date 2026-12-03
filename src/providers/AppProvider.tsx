@@ -24,7 +24,7 @@ type App = {
   setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): Promise<void>;
   /** Bumps after every write, so screens reload what they show. */
   version: number;
-  /** Call after saving anything: reloads screens and recomputes reminders. */
+  /** Call after saving anything: reloads screens and recomputes reminders in the background. */
   afterWrite(): Promise<void>;
 };
 
@@ -119,10 +119,12 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
 
   const notifications = useMemo(() => (core ? new NotificationService(core.db, t) : null), [core, t]);
 
+  // The write has already committed: reminders are recomputed in the background, and a failure
+  // there must not make the screen think the save failed (the user would save twice).
   const afterWrite = useCallback(async () => {
     setVersion((v) => v + 1);
 
-    await notifications?.reconcile(nowLocal());
+    notifications?.reconcile(nowLocal()).catch((error) => console.warn('reminders not updated', error));
   }, [notifications]);
 
   const setPref = useCallback(
