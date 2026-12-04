@@ -165,3 +165,27 @@ describe('rows that would crash the app later are rejected', () => {
     await expect(tamper('settings', (r) => ({ ...r, key: 'evil' }))).rejects.toThrow(BackupError);
   });
 });
+
+test('imports the v1 fixture', async () => {
+  const fixture = (await import('./fixtures/v1-backup.json')).default;
+
+  const target = await fresh();
+
+  await importBackup(target, fixture);
+
+  const found = await counts(target);
+
+  for (const [table, rows] of Object.entries(fixture.tables)) {
+    expect(found[table], table).toBe(rows.length);
+  }
+
+  expect(fixture.tables.service_items.length).toBeGreaterThan(0);
+
+  const deleted = fixture.tables.records.filter((r) => r.deleted_at !== null);
+
+  expect(deleted).toHaveLength(1);
+
+  const row = await target.getFirstAsync<{ deleted_at: string }>('SELECT deleted_at FROM records WHERE id = ?', [deleted[0].id]);
+
+  expect(row?.deleted_at).toBe(deleted[0].deleted_at);
+});

@@ -13,7 +13,14 @@ export function TextField({
   error,
   multiline,
   numeric,
-}: Base & { value: string; onChange: (v: string) => void; multiline?: boolean; numeric?: boolean }) {
+  disabled,
+}: Base & {
+  value: string;
+  onChange: (v: string) => void;
+  multiline?: boolean;
+  numeric?: boolean;
+  disabled?: boolean;
+}) {
   const Control = multiline ? "textarea" : "input";
 
   return (
@@ -27,6 +34,7 @@ export function TextField({
         onChange={(e) => onChange(e.target.value)}
         inputMode={numeric ? "decimal" : undefined}
         aria-invalid={error !== undefined}
+        disabled={disabled}
       />
 
       {error !== undefined && <span className="block text-sm text-red-600">{error}</span>}

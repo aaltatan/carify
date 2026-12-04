@@ -1,5 +1,4 @@
 import type { ComponentType } from "react";
-import { useT } from "../i18n";
 import { CarHome } from "../screens/CarHome";
 import { Garage } from "../screens/Garage";
 import { History } from "../screens/History";
@@ -8,6 +7,7 @@ import { Maintenance } from "../screens/Maintenance";
 import { NewCar } from "../screens/NewCar";
 import { Profile } from "../screens/Profile";
 import { Reports } from "../screens/Reports";
+import { Settings } from "../screens/Settings";
 import type { Screen } from "./nav";
 
 /** i18n key of a screen's title. */
@@ -33,19 +33,12 @@ export function titleKey(screen: Screen): string {
   }
 }
 
-// Task 7 replaces this placeholder with the real settings screen.
-function Placeholder({ screen }: { screen: Screen }) {
-  const { t } = useT();
-
-  return <h1 className="p-4 text-xl font-bold">{t(titleKey(screen))}</h1>;
-}
-
 const carOf = (screen: Screen) => ("carId" in screen ? screen.carId : "");
 
 export const SCREENS: Record<Screen["name"], ComponentType<{ screen: Screen }>> = {
   garage: Garage,
   newCar: NewCar,
-  settings: Placeholder,
+  settings: Settings,
   car: ({ screen }) => <CarHome carId={carOf(screen)} />,
   profile: ({ screen }) => <Profile carId={carOf(screen)} />,
   history: ({ screen }) => <History carId={carOf(screen)} />,

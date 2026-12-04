@@ -78,8 +78,8 @@ const SETTING_VALUES: Record<string, (value: string) => boolean> = {
   'unit.volume': (v) => units.has('volume', v),
   'unit.pressure': (v) => units.has('pressure', v),
   'unit.fuel_efficiency': (v) => units.has('fuel_efficiency', v),
-  soon_km: (v) => /^d+$/.test(v),
-  soon_days: (v) => /^d+$/.test(v),
+  soon_km: (v) => /^\d+$/.test(v),
+  soon_days: (v) => /^\d+$/.test(v),
 };
 
 const interval = z.number().int().positive().nullable();

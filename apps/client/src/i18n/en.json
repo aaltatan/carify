@@ -156,7 +156,9 @@
     "export": "Export backup",
     "import": "Import backup",
     "import_done": "Imported {{inserted}} new and {{updated}} updated rows",
-    "import_failed": "This file is not a valid Carify backup. Nothing was changed."
+    "import_failed": "This file is not a valid Carify backup. Nothing was changed.",
+    "import_signed_in": "Sign out of sync to import a backup.",
+    "currency_signed_in": "Sign out of sync to change the currency."
   },
   "notifications": {
     "channel": "Maintenance",
