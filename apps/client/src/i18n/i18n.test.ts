@@ -1,7 +1,9 @@
 import { test, expect } from "vitest";
+import * as enums from "../domain/enums";
 import { labelKey, units } from "../domain/units";
 import ar from "./ar.json";
 import en from "./en.json";
+import i18n, { ENUM_GROUPS, pickLanguage } from "./index";
 
 const flatten = (obj: object, prefix = ""): string[] =>
   Object.entries(obj).flatMap(([k, v]) =>
@@ -36,4 +38,39 @@ test("every unit of every family has a label", () => {
   }
 });
 
-// Task 3 restores the enum-label, pickLanguage and plural cases once src/i18n/index.ts is rewritten.
+test("every enum value has a label in both languages", () => {
+  for (const [group, values] of Object.entries(ENUM_GROUPS)) {
+    for (const value of values) {
+      expect([group, value, has(en, `${group}.${value}`)]).toEqual([group, value, true]);
+      expect([group, value, has(ar, `${group}.${value}`)]).toEqual([group, value, true]);
+    }
+  }
+
+  expect(ENUM_GROUPS.service_type).toBe(enums.SERVICE_TYPES);
+});
+
+test("the first launch picks arabic only for arabic devices", () => {
+  expect(pickLanguage("ar")).toBe("ar");
+
+  expect(pickLanguage("fr")).toBe("en");
+
+  expect(pickLanguage(null)).toBe("en");
+});
+
+test("counts use the plural form of each language", async () => {
+  await i18n.changeLanguage("ar");
+
+  expect(i18n.t("garage.due_count", { count: 1 })).toBe("بند واحد مستحق");
+
+  expect(i18n.t("garage.due_count", { count: 2 })).toBe("بندان مستحقان");
+
+  expect(i18n.t("garage.due_count", { count: 3 })).toBe("3 بنود مستحقة");
+
+  expect(i18n.t("garage.due_count", { count: 11 })).toBe("11 بندًا مستحقًا");
+
+  await i18n.changeLanguage("en");
+
+  expect(i18n.t("garage.due_count", { count: 1 })).toBe("1 item due");
+
+  expect(i18n.t("garage.due_count", { count: 4 })).toBe("4 items due");
+});

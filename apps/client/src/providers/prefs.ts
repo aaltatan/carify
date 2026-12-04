@@ -1,5 +1,4 @@
-// Task 3 moves this next to the i18n setup.
-export type Language = 'en' | 'ar';
+import type { Language } from '../i18n';
 
 export type Prefs = {
   language: Language;
