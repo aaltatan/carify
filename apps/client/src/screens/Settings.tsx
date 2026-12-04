@@ -8,8 +8,9 @@ import { type FamilyId, labelKey, units } from "../domain/units";
 import { type Language, useT } from "../i18n";
 import { useApp } from "../providers/AppProvider";
 import { PREF_UNITS, type PrefUnitKey } from "../providers/prefs";
-import { isSignedIn } from "../sync/account";
+import { isSignedIn, useAccount } from "../sync/account";
 import { NumberField, SelectField, TextField } from "../ui/fields";
+import { SyncSection } from "./SyncSection";
 
 const UNIT_LABELS: Record<PrefUnitKey, string> = {
   length: "settings.unit_length",
@@ -25,7 +26,8 @@ export function Settings() {
 
   const { db, prefs, setPref, afterWrite, reloadPrefs } = useApp();
 
-  const signedIn = isSignedIn();
+  // Subscribes, so signing in or out re-renders the locks below.
+  const signedIn = useAccount(() => isSignedIn());
 
   const [currency, setCurrency] = useState(prefs.currency);
 
@@ -147,6 +149,8 @@ export function Settings() {
       <button className="mt-2 rounded-md bg-blue-600 px-4 py-2 text-white" onClick={save}>
         {t("common.save")}
       </button>
+
+      <SyncSection />
 
       <h2 className="mb-2 mt-6 font-bold">{t("settings.backup")}</h2>
 

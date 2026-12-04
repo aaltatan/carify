@@ -8,6 +8,7 @@ import { type SettingKey, SettingsRepository } from "../data/repositories/settin
 import { openTauriDb } from "../data/tauriDb";
 import { applyLanguage, type Language, pickLanguage, useT } from "../i18n";
 import { createNotifier, type Notifier, tauriSender } from "../notifications/notifier";
+import { syncSoon } from "../sync/loop";
 import { DEFAULT_PREFS, type Prefs } from "./prefs";
 
 export type { Notifier };
@@ -27,6 +28,8 @@ export type App = {
   afterWrite(): Promise<void>;
   /** Rereads every preference from the database, after a backup import replaced them. */
   reloadPrefs(): Promise<void>;
+  /** Call after a sync round brought in other devices' changes: reloads settings, screens and reminders. */
+  afterSync(): void;
 };
 
 const AppContext = createContext<App | null>(null);
@@ -89,7 +92,7 @@ const openDefaultDb = () =>
     throw error;
   }));
 
-type Core = Omit<App, "prefs" | "setPref" | "version" | "afterWrite" | "reloadPrefs" | "notifications">;
+type Core = Omit<App, "prefs" | "setPref" | "version" | "afterWrite" | "reloadPrefs" | "afterSync" | "notifications">;
 
 /** Opens the database (or uses the given one, in tests), migrates it and loads preferences. */
 export function AppProvider({ db: given, notifier, children }: { db?: Db; notifier?: Notifier; children: ReactNode }) {
@@ -152,6 +155,8 @@ export function AppProvider({ db: given, notifier, children }: { db?: Db; notifi
   const afterWrite = useCallback(async () => {
     setVersion((v) => v + 1);
 
+    syncSoon();
+
     notifications?.reschedule().catch((error) => console.warn("reminders not updated", error));
   }, [notifications]);
 
@@ -166,6 +171,8 @@ export function AppProvider({ db: given, notifier, children }: { db?: Db; notifi
       setPrefs((p) => p && { ...p, [key]: value });
 
       setVersion((v) => v + 1);
+
+      syncSoon();
 
       if (key === "language") {
         await applyLanguage(value as Language);
@@ -188,6 +195,13 @@ export function AppProvider({ db: given, notifier, children }: { db?: Db; notifi
     await applyLanguage(loaded.language);
   }, [core]);
 
+  // reloadPrefs bumps the version, so screens reload what sync brought in.
+  const afterSync = useCallback(() => {
+    reloadPrefs()
+      .then(() => notifications?.reschedule())
+      .catch((error) => console.warn("synced changes not reloaded", error));
+  }, [reloadPrefs, notifications]);
+
   if (failure !== null) {
     return (
       <div role="alert" className="p-4">
@@ -203,7 +217,7 @@ export function AppProvider({ db: given, notifier, children }: { db?: Db; notifi
   }
 
   return (
-    <AppContext.Provider value={{ ...core, prefs, setPref, version, afterWrite, reloadPrefs, notifications }}>
+    <AppContext.Provider value={{ ...core, prefs, setPref, version, afterWrite, reloadPrefs, afterSync, notifications }}>
       {children}
     </AppContext.Provider>
   );

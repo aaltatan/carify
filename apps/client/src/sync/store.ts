@@ -120,13 +120,13 @@ const DEFAULT_STATE: SyncState = { started: false, nextSeq: 1, read: {}, lastSta
 
 const SETTINGS_IN = SYNCED_SETTINGS.map(() => "?").join(", ");
 
-async function readKey(db: Db, key: string): Promise<string | null> {
+export async function readKey(db: Db, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<unknown>("SELECT value FROM sync_state WHERE key = ?", [key]);
 
   return row === null ? null : Value.parse(row).value;
 }
 
-async function writeKey(db: Db, key: string, value: string) {
+export async function writeKey(db: Db, key: string, value: string) {
   await db.runAsync(
     "INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
     [key, value],
@@ -146,6 +146,13 @@ export async function deviceId(db: Db): Promise<string> {
   await writeKey(db, "device_id", id);
 
   return id;
+}
+
+/** The newest stamp this device holds, so a restarted clock never issues an older one. */
+export async function newestHlc(db: Db): Promise<string | null> {
+  const row = await db.getFirstAsync<unknown>("SELECT MAX(hlc) AS hlc FROM sync_entities", []);
+
+  return z.object({ hlc: z.string().nullable() }).parse(row).hlc;
 }
 
 async function writeRow(db: Db, type: TableType, id: string, fields: Record<string, unknown>) {
@@ -344,7 +351,7 @@ export function createSqliteStore(db: Db): Store {
   };
 }
 
-/** Forgets what this device knows about the cloud copy (on sign-out): the next sign-in starts afresh. */
+/** Forgets what this device knows about the cloud copy (signing in to another account): its sync starts afresh. */
 export async function resetSyncState(db: Db): Promise<void> {
   await db.withTransactionAsync(async (tx) => {
     await tx.execAsync("DELETE FROM sync_state WHERE key IN ('state', 'keyring')");

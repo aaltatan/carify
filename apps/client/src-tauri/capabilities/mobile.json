@@ -4,5 +4,5 @@
   "description": "Android: same main window, mobile-only permissions",
   "windows": ["main"],
   "platforms": ["android"],
-  "permissions": ["core:default", "notification:default"]
+  "permissions": ["core:default", "notification:default", "deep-link:default"]
 }

@@ -7,7 +7,7 @@ import { isSignedIn } from "../sync/account";
 import { renderWithApp, testDb } from "../test/render";
 import { Settings } from "./Settings";
 
-vi.mock("../sync/account", () => ({ isSignedIn: vi.fn(() => false) }));
+vi.mock("../sync/account", async (original) => ({ ...(await original<object>()), isSignedIn: vi.fn(() => false) }));
 
 vi.mock("../data/backupFiles", () => ({ saveBackupFile: vi.fn(), openBackupFile: vi.fn(async () => ({})) }));
 

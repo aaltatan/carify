@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { ensurePermission } from "../notifications/notifier";
 import { AppProvider, useApp } from "../providers/AppProvider";
+import { loadAccount } from "../sync/account";
+import { startSync, syncNow } from "../sync/loop";
 import { useNav } from "./nav";
 import { Shell } from "./Shell";
 
@@ -52,12 +54,39 @@ function Reminders() {
   return null;
 }
 
+/** Starts the sync loop if this device is signed in, and syncs whenever the app comes back to the front. */
+function Sync() {
+  const { db, afterSync } = useApp();
+
+  useEffect(() => {
+    loadAccount(db)
+      .then(() => startSync(db, afterSync))
+      .catch((error) => console.warn("sync not started", error));
+  }, [db, afterSync]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        syncNow();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  return null;
+}
+
 export default function App() {
   useHistoryBack();
 
   return (
     <AppProvider>
       <Reminders />
+
+      <Sync />
 
       <Shell />
     </AppProvider>

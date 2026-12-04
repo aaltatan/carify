@@ -336,5 +336,21 @@
       "%": "%",
       "V": "V"
     }
+  },
+  "sync": {
+    "title": "Google Drive sync",
+    "explain": "Keeps your cars and records the same on all your devices through your own Google Drive. Carify can only see its own hidden folder there, not your other files.",
+    "sign_in": "Sign in with Google",
+    "signing_in": "Finish signing in in your browser…",
+    "signed_in_as": "Signed in as {{name}}",
+    "sign_out": "Sign out",
+    "now": "Sync now",
+    "syncing": "Syncing…",
+    "synced": "Synced {{time}}",
+    "error": "Sync problem: {{error}}",
+    "not_configured": "Sign-in is not available in this copy of Carify: it is not registered with Google yet.",
+    "signed_out": "You were signed out. Sign in again to keep syncing.",
+    "locked": "Your data in Google Drive is encrypted. This device needs your passphrase before it can sync.",
+    "clock_off": "This device's clock is more than 2 minutes off. Set it right so edits keep the right order."
   }
 }
