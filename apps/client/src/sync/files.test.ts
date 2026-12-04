@@ -27,6 +27,10 @@ describe("envelopes", () => {
     expect(doc.clocks.nickname).toBe("2");
 
     expect(envelope.hlc).toBe("2");
+
+    const fractional = toEnvelope("c1", "car", { fields: { ...car, year: 2018.5 }, clocks: { year: "1" } });
+
+    expect(() => fromEnvelope({ ...fractional, type: "car" })).toThrow();
   });
 
   it("reject a payload whose field types don't match the columns", () => {

@@ -155,7 +155,55 @@ const DAYS_2 = 2 * 24 * 3_600_000;
 
 const visible = (rows: Map<string, Row>) => Object.fromEntries([...rows].sort(([x], [y]) => x.localeCompare(y)));
 
+/** A car from device B, next to an entity type this app version doesn't know. */
+const fromNewerVersion = () => {
+  const future = { id: "f1", type: "futureThing", hlc: "0000000001000-0000-0000000b" };
+
+  const carEnvelope = toEnvelope("c1", "car", {
+    fields: { ...car("from the future").fields, deleted: false },
+    clocks: { nickname: "0000000001000-0000-0000000b" },
+  });
+
+  return [{ ...future, deleted: false, encrypted: false, payload: '{"whatever":1}' }, carEnvelope];
+};
+
 describe("sync engine", () => {
+  it("skips entity types from newer app versions in a log batch", async () => {
+    const w = world();
+
+    const a = w.device(A);
+
+    const batch = { device_id: B, seq: 1, created_at: 1, changes: fromNewerVersion() };
+
+    w.cloud.files.set(`log/${B}/0000000001.json`, JSON.stringify(batch));
+
+    const { pulled } = await a.engine.sync();
+
+    expect(pulled).toBe(1);
+
+    expect(a.rows.get("c1")?.fields.nickname).toBe("from the future");
+
+    expect(a.rows.has("f1")).toBe(false);
+
+    expect(JSON.parse(w.cloud.files.get(`devices/${A}.json`) ?? "{}").read[B]).toBe(1);
+  });
+
+  it("skips entity types from newer app versions in a snapshot", async () => {
+    const w = world();
+
+    const a = w.device(A);
+
+    const snapshot = { device_id: B, created_at: 1, seq: 0, read: {}, entities: fromNewerVersion() };
+
+    w.cloud.files.set(`snapshots/${B}.json`, JSON.stringify(snapshot));
+
+    await a.engine.sync();
+
+    expect(a.rows.get("c1")?.fields.nickname).toBe("from the future");
+
+    expect(a.rows.has("f1")).toBe(false);
+  });
+
   it("copies a new car and its record to another device", async () => {
     const w = world();
 
