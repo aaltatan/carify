@@ -6,7 +6,7 @@ import { MaintenanceRepository } from "../data/repositories/maintenance";
 import { RecordRepository } from "../data/repositories/records";
 import { type SettingKey, SettingsRepository } from "../data/repositories/settings";
 import { openTauriDb } from "../data/tauriDb";
-import { applyLanguage, type Language, pickLanguage } from "../i18n";
+import { applyLanguage, type Language, pickLanguage, useT } from "../i18n";
 import { DEFAULT_PREFS, type Prefs } from "./prefs";
 
 export type Notifier = { reschedule(): Promise<void> };
@@ -63,14 +63,32 @@ async function loadPrefs(settings: SettingsRepository): Promise<Prefs> {
 }
 
 // One shared connection: StrictMode runs the effect twice, and two concurrent migrations would
-// collide on it, so the default database is opened and migrated once.
-let booted: Promise<Db> | undefined;
+// collide on it, so each db is migrated once. A failure is forgotten so a retry can run again.
+const migrated = new WeakMap<Db, Promise<void>>();
 
-const bootDefaultDb = () =>
-  (booted ??= openTauriDb().then(async (db) => {
-    await migrate(db);
+function migrateOnce(db: Db): Promise<void> {
+  let done = migrated.get(db);
 
-    return db;
+  if (!done) {
+    done = migrate(db).catch((error) => {
+      migrated.delete(db);
+
+      throw error;
+    });
+
+    migrated.set(db, done);
+  }
+
+  return done;
+}
+
+let opening: Promise<Db> | undefined;
+
+const openDefaultDb = () =>
+  (opening ??= openTauriDb().catch((error) => {
+    opening = undefined;
+
+    throw error;
   }));
 
 type Core = Omit<App, "prefs" | "setPref" | "version" | "afterWrite" | "reloadPrefs" | "notifications">;
@@ -83,17 +101,17 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
 
   const [version, setVersion] = useState(0);
 
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const { t } = useT();
+
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      let db = given;
+      const db = given ?? (await openDefaultDb());
 
-      if (db) {
-        await migrate(db);
-      } else {
-        db = await bootDefaultDb();
-      }
+      await migrateOnce(db);
 
       const settings = new SettingsRepository(db);
 
@@ -112,7 +130,13 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
           settings,
         });
       }
-    })().catch((error) => console.error("app storage could not be opened", error));
+    })().catch((error) => {
+      console.error("app storage could not be opened", error);
+
+      if (!cancelled) {
+        setFailure(error instanceof Error ? error.message : String(error));
+      }
+    });
 
     return () => {
       cancelled = true;
@@ -159,6 +183,16 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
 
     await applyLanguage(loaded.language);
   }, [core]);
+
+  if (failure !== null) {
+    return (
+      <div role="alert" className="p-4">
+        <p className="font-bold">{t("app.open_failed")}</p>
+
+        <p className="text-sm opacity-70">{failure}</p>
+      </div>
+    );
+  }
 
   if (core === null || prefs === null) {
     return null;

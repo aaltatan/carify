@@ -55,7 +55,7 @@ export function Shell() {
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-black/10 p-2 md:hidden">
           {stack.length > 1 && (
-            <button aria-label={t("common.cancel")} className="px-2 py-1" onClick={() => history.back()}>
+            <button aria-label={t("common.back")} className="px-2 py-1" onClick={() => history.back()}>
               <span className="inline-block rtl:rotate-180">←</span>
             </button>
           )}
