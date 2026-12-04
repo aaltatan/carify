@@ -9,7 +9,7 @@ import { openTestDb } from "../data/testDb";
 import { createClock } from "../lib/hlc";
 import { createEngine, type Store } from "./engine";
 import { fromEnvelope, toEnvelope } from "./files";
-import type { Doc, EntityType } from "./merge";
+import { merge, type Doc, type EntityType } from "./merge";
 import { COLUMNS, createSqliteStore, deviceId, resetSyncState, SYNCED_SETTINGS } from "./store";
 import { memoryTransport } from "./transport/transport";
 
@@ -85,11 +85,42 @@ describe("sqlite store", () => {
 
     expect(entry?.doc.fields).toEqual({ currency: "EUR", deleted: false });
 
-    expect(entry?.doc.clocks.fuel_price).toBe("1");
+    expect(entry?.doc.clocks.fuel_price).toBeUndefined();
 
     await scan();
 
     expect(await store.outbox()).toEqual([]);
+  });
+
+  it("a newer-version car field is dropped with its clock", async () => {
+    await store.applyRemote([applied("car-1", "car", { ...car(null), color: "red" }, "1")]);
+
+    const entry = (await store.entries()).get("car-1");
+
+    expect(entry?.doc.fields.color).toBeUndefined();
+
+    expect(entry?.doc.clocks.color).toBeUndefined();
+
+    await scan();
+
+    expect(await store.outbox()).toEqual([]);
+  });
+
+  it("an envelope built from our stored settings does not remove a newer key elsewhere", async () => {
+    const newer = applied("settings", "settings", { currency: "EUR", fuel_price: "2.1", deleted: false }, "1");
+
+    await store.applyRemote([newer]);
+
+    const ours = (await store.entries()).get("settings")?.doc;
+
+    expect(ours).toBeDefined();
+
+    // A third device gets our copy before the original writer's envelope.
+    const third = { fields: { currency: "USD", deleted: false }, clocks: { currency: "0", deleted: "0" } };
+
+    const afterOurs = merge("settings", third, ours!).doc;
+
+    expect(merge("settings", afterOurs, newer.doc).doc.fields.fuel_price).toBe("2.1");
   });
 
   it("skips a record of an unknown kind and still applies the rest of the batch", async () => {

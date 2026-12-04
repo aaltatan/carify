@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Db, newId, nowIso } from "../data/db";
 import { RECORD_SCHEMAS } from "../data/repositories/records";
 import type { Entry, Row, Store, SyncState } from "./engine";
-import { Envelope, toEnvelope } from "./files";
+import { Envelope, knownFields, toEnvelope } from "./files";
 import type { EntityType } from "./merge";
 
 /**
@@ -200,7 +200,7 @@ async function writeFields(db: Db, type: EntityType, id: string, fields: Record<
   }
 }
 
-const pick = (fields: Record<string, unknown>, keys: string[]) =>
+const pick = <T>(fields: Record<string, T>, keys: string[]): Record<string, T> =>
   Object.fromEntries(Object.entries(fields).filter(([k]) => keys.includes(k)));
 
 async function writeEntity(db: Db, envelope: Envelope, doc: unknown) {
@@ -290,12 +290,11 @@ export function createSqliteStore(db: Db): Store {
             continue;
           }
 
-          // Settings keys from a newer version stay out of the copy (their clocks stay), or this device's
-          // next scan would see them missing from rows() and stamp a removal.
-          const doc =
-            type === "settings"
-              ? { ...change.doc, fields: pick(change.doc.fields, [...SYNCED_SETTINGS, "deleted"]) }
-              : change.doc;
+          // Keys from a newer version leave with their clocks: a field kept would read as removed in the next
+          // scan, and a clock kept alone means "removed" to merge, which would delete the key elsewhere.
+          const known = type === "settings" ? [...SYNCED_SETTINGS, "deleted"] : knownFields(type);
+
+          const doc = { fields: pick(change.doc.fields, known), clocks: pick(change.doc.clocks, known) };
 
           const envelope = toEnvelope(id, type, doc);
 

@@ -112,6 +112,11 @@ export function isEntityType(type: string): type is EntityType {
   return Object.hasOwn(PAYLOADS, type);
 }
 
+/** The fields this version knows for a type, plus `deleted` (settings: only `deleted`, its keys are loose). */
+export function knownFields(type: EntityType): string[] {
+  return [...Object.keys(PAYLOADS[type].shape).filter((k) => k !== "clocks"), "deleted"];
+}
+
 export function toEnvelope(id: string, type: EntityType, doc: Doc): Envelope {
   const { deleted, ...fields } = doc.fields;
 
