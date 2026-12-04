@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Db } from "../data/db";
 import { migrate } from "../data/migrations";
 import { CarRepository } from "../data/repositories/cars";
@@ -7,12 +7,10 @@ import { RecordRepository } from "../data/repositories/records";
 import { type SettingKey, SettingsRepository } from "../data/repositories/settings";
 import { openTauriDb } from "../data/tauriDb";
 import { applyLanguage, type Language, pickLanguage, useT } from "../i18n";
+import { createNotifier, type Notifier, tauriSender } from "../notifications/notifier";
 import { DEFAULT_PREFS, type Prefs } from "./prefs";
 
-export type Notifier = { reschedule(): Promise<void> };
-
-// Task 8 replaces this with the real scheduler.
-const notifications: Notifier = { reschedule: async () => {} };
+export type { Notifier };
 
 export type App = {
   db: Db;
@@ -94,7 +92,7 @@ const openDefaultDb = () =>
 type Core = Omit<App, "prefs" | "setPref" | "version" | "afterWrite" | "reloadPrefs" | "notifications">;
 
 /** Opens the database (or uses the given one, in tests), migrates it and loads preferences. */
-export function AppProvider({ db: given, children }: { db?: Db; children: ReactNode }) {
+export function AppProvider({ db: given, notifier, children }: { db?: Db; notifier?: Notifier; children: ReactNode }) {
   const [core, setCore] = useState<Core | null>(null);
 
   const [prefs, setPrefs] = useState<Prefs | null>(null);
@@ -104,6 +102,12 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
   const [failure, setFailure] = useState<string | null>(null);
 
   const { t } = useT();
+
+  // Tests inject a fake notifier; otherwise the real one is built once the database is open.
+  const notifications = useMemo(
+    () => notifier ?? (core && createNotifier({ db: core.db, sender: tauriSender })),
+    [notifier, core],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -148,8 +152,8 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
   const afterWrite = useCallback(async () => {
     setVersion((v) => v + 1);
 
-    notifications.reschedule().catch((error) => console.warn("reminders not updated", error));
-  }, []);
+    notifications?.reschedule().catch((error) => console.warn("reminders not updated", error));
+  }, [notifications]);
 
   const setPref = useCallback(
     async <K extends keyof Prefs>(key: K, value: Prefs[K]) => {
@@ -194,7 +198,7 @@ export function AppProvider({ db: given, children }: { db?: Db; children: ReactN
     );
   }
 
-  if (core === null || prefs === null) {
+  if (core === null || prefs === null || notifications === null) {
     return null;
   }
 

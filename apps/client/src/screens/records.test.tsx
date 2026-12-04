@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useNav } from "../app/nav";
 import { CarRepository } from "../data/repositories/cars";
 import { MaintenanceRepository } from "../data/repositories/maintenance";
@@ -215,4 +215,44 @@ test("editing an interval on the schedule saves it in km", async () => {
 
     expect(oil?.interval_km).toBe(8000);
   });
+});
+
+const saveExpense = async (db: Awaited<ReturnType<typeof testDb>>, carId: string, notifier: { reschedule(): Promise<void> }) => {
+  await renderWithApp(<Log carId={carId} kind="expense" />, db, notifier);
+
+  fireEvent.change(await screen.findByLabelText("Amount (USD)"), { target: { value: "3" } });
+
+  fireEvent.click(screen.getByText("Save"));
+
+  await waitFor(() => expect(depth()).toBe(1));
+};
+
+test("reminders are recomputed once per save", async () => {
+  const { db, car } = await seeded();
+
+  const notifier = { reschedule: vi.fn(async () => {}) };
+
+  await saveExpense(db, car.id, notifier);
+
+  expect(notifier.reschedule).toHaveBeenCalledTimes(1);
+});
+
+test("a failure while recomputing reminders does not undo or repeat the save", async () => {
+  const { db, car } = await seeded();
+
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+  const notifier = { reschedule: vi.fn(async () => Promise.reject(new Error("native failure"))) };
+
+  await saveExpense(db, car.id, notifier);
+
+  expect(screen.queryByText("Not valid")).toBeNull();
+
+  expect(await new RecordRepository(db).list(car.id, "expense")).toHaveLength(1);
+
+  expect(depth()).toBe(1);
+
+  expect(notifier.reschedule).toHaveBeenCalledTimes(1);
+
+  warn.mockRestore();
 });

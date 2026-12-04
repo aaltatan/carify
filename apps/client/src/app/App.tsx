@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { AppProvider } from "../providers/AppProvider";
+import { ensurePermission } from "../notifications/notifier";
+import { AppProvider, useApp } from "../providers/AppProvider";
 import { useNav } from "./nav";
 import { Shell } from "./Shell";
 
@@ -30,11 +31,34 @@ function useHistoryBack() {
   }, []);
 }
 
+const HOUR = 60 * 60 * 1000;
+
+/** Asks for notification permission once, then recomputes reminders on start and every hour (desktop cannot schedule ahead). */
+function Reminders() {
+  const { notifications } = useApp();
+
+  useEffect(() => {
+    ensurePermission()
+      .then(() => notifications.reschedule())
+      .catch((error) => console.warn("reminders not set up", error));
+
+    const timer = setInterval(() => {
+      notifications.reschedule().catch((error) => console.warn("reminders not updated", error));
+    }, HOUR);
+
+    return () => clearInterval(timer);
+  }, [notifications]);
+
+  return null;
+}
+
 export default function App() {
   useHistoryBack();
 
   return (
     <AppProvider>
+      <Reminders />
+
       <Shell />
     </AppProvider>
   );
