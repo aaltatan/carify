@@ -21,11 +21,11 @@ export async function openTestDb(): Promise<Db> {
     async getFirstAsync<T>(sql: string, params: SqlValue[]) {
       return (sqlite.prepare(sql).get(...params) ?? null) as T | null;
     },
-    async withTransactionAsync(task: () => Promise<void>) {
+    async withTransactionAsync(task: (tx: Db) => Promise<void>) {
       sqlite.exec('BEGIN');
 
       try {
-        await task();
+        await task(db);
 
         sqlite.exec('COMMIT');
       } catch (error) {

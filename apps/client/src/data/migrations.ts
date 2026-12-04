@@ -70,10 +70,10 @@ export async function migrate(db: Db): Promise<void> {
   const current = row?.user_version ?? 0;
 
   for (let version = current; version < MIGRATIONS.length; version++) {
-    await db.withTransactionAsync(async () => {
-      await db.execAsync(MIGRATIONS[version]);
+    await db.withTransactionAsync(async (tx) => {
+      await tx.execAsync(MIGRATIONS[version]);
 
-      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
+      await tx.execAsync(`PRAGMA user_version = ${version + 1}`);
     });
   }
 }

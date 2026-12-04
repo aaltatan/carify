@@ -6,7 +6,8 @@ export interface Db {
   runAsync(sql: string, params: SqlValue[]): Promise<{ changes: number }>;
   getAllAsync<T>(sql: string, params: SqlValue[]): Promise<T[]>;
   getFirstAsync<T>(sql: string, params: SqlValue[]): Promise<T | null>;
-  withTransactionAsync(task: () => Promise<void>): Promise<void>;
+  /** Runs `task` in one transaction; use the `tx` it receives, never the outer db. */
+  withTransactionAsync(task: (tx: Db) => Promise<void>): Promise<void>;
 }
 
 export const newId = (): string => crypto.randomUUID();

@@ -169,12 +169,12 @@ export async function importBackup(db: Db, raw: unknown): Promise<{ inserted: nu
 
   let updated = 0;
 
-  await db.withTransactionAsync(async () => {
+  await db.withTransactionAsync(async (tx) => {
     for (const name of TABLE_NAMES) {
       const key = TABLES[name].key;
 
       for (const row of tables[name]) {
-        const existing = await db.getFirstAsync<{ updated_at: string }>(
+        const existing = await tx.getFirstAsync<{ updated_at: string }>(
           `SELECT updated_at FROM ${name} WHERE ${key} = ?`,
           [row[key]],
         );
@@ -182,7 +182,7 @@ export async function importBackup(db: Db, raw: unknown): Promise<{ inserted: nu
         const columns = Object.keys(row);
 
         if (existing === null) {
-          await db.runAsync(
+          await tx.runAsync(
             `INSERT INTO ${name} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
             columns.map((c) => row[c]),
           );
@@ -191,7 +191,7 @@ export async function importBackup(db: Db, raw: unknown): Promise<{ inserted: nu
         } else if (String(row.updated_at) > existing.updated_at) {
           const sets = columns.filter((c) => c !== key);
 
-          await db.runAsync(
+          await tx.runAsync(
             `UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE ${key} = ?`,
             [...sets.map((c) => row[c]), row[key]],
           );

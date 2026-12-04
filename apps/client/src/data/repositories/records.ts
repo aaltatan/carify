@@ -49,13 +49,13 @@ export class RecordRepository {
 
     let id = '';
 
-    await this.db.withTransactionAsync(async () => {
-      id = await this.insert(carId, 'service', data, data.odometer, data.cost_minor);
+    await this.db.withTransactionAsync(async (tx) => {
+      id = await this.insert(tx, carId, 'service', data, data.odometer, data.cost_minor);
 
       const now = nowIso();
 
       for (const itemId of coveredItemIds) {
-        await this.db.runAsync(
+        await tx.runAsync(
           'INSERT INTO service_items (id, service_id, maintenance_item_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
           [newId(), id, itemId, now, now],
         );
@@ -68,25 +68,25 @@ export class RecordRepository {
   async addFuel(carId: string, input: unknown): Promise<string> {
     const data = fuelLogSchema.parse(input);
 
-    return this.insert(carId, 'fuel', data, data.odometer, data.total_price_minor);
+    return this.insert(this.db, carId, 'fuel', data, data.odometer, data.total_price_minor);
   }
 
   async addCharging(carId: string, input: unknown): Promise<string> {
     const data = chargingLogSchema.parse(input);
 
-    return this.insert(carId, 'charging', data, data.odometer, data.total_price_minor);
+    return this.insert(this.db, carId, 'charging', data, data.odometer, data.total_price_minor);
   }
 
   async addExpense(carId: string, input: unknown): Promise<string> {
     const data = expenseSchema.parse(input);
 
-    return this.insert(carId, 'expense', data, data.odometer, data.amount_minor);
+    return this.insert(this.db, carId, 'expense', data, data.odometer, data.amount_minor);
   }
 
   async addReading(carId: string, input: unknown): Promise<string> {
     const data = readingSchema.parse(input);
 
-    return this.insert(carId, 'reading', data, data.odometer, undefined);
+    return this.insert(this.db, carId, 'reading', data, data.odometer, undefined);
   }
 
   async list<K extends RecordKind>(carId: string, kind?: K): Promise<StoredRecord<K>[]> {
@@ -129,6 +129,7 @@ export class RecordRepository {
   }
 
   private async insert(
+    db: Db,
     carId: string,
     kind: RecordKind,
     data: object,
@@ -139,7 +140,7 @@ export class RecordRepository {
 
     const now = nowIso();
 
-    await this.db.runAsync(
+    await db.runAsync(
       `INSERT INTO records (id, car_id, kind, date, odometer_value, odometer_unit, amount_minor, data_json, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [

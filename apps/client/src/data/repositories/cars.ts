@@ -37,13 +37,13 @@ export class CarRepository {
 
     const now = nowIso();
 
-    await this.db.withTransactionAsync(async () => {
-      await this.db.runAsync(
+    await this.db.withTransactionAsync(async (tx) => {
+      await tx.runAsync(
         'INSERT INTO cars (id, make, model, year, nickname, profile_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         [id, profile.make, profile.model, profile.year, profile.nickname ?? null, JSON.stringify(profile), now, now],
       );
 
-      await new MaintenanceRepository(this.db).seed(id, fuelOf(profile), leadTimes.soonKm, leadTimes.soonDays);
+      await new MaintenanceRepository(tx).seed(id, fuelOf(profile), leadTimes.soonKm, leadTimes.soonDays);
     });
 
     const saved = await this.get(id);

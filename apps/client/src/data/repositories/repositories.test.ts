@@ -215,3 +215,18 @@ test('new cars use the lead times from settings', async () => {
 
   expect(first).toMatchObject({ soon_km: 500, soon_days: 7 });
 });
+
+test('a throwing transaction leaves no rows', async () => {
+  await expect(
+    db.withTransactionAsync(async (tx) => {
+      await tx.runAsync(
+        'INSERT INTO cars (id, make, model, year, profile_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        ['c1', 'Toyota', 'Corolla', 2019, '{}', 'now', 'now'],
+      );
+
+      throw new Error('boom');
+    }),
+  ).rejects.toThrow('boom');
+
+  expect(await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM cars', [])).toEqual({ n: 0 });
+});
