@@ -6,10 +6,12 @@ import { MaintenanceRepository } from "../data/repositories/maintenance";
 import { RecordRepository } from "../data/repositories/records";
 import { SettingsRepository } from "../data/repositories/settings";
 import { openTestDb } from "../data/testDb";
-import type { Store } from "./engine";
+import { createClock } from "../lib/hlc";
+import { createEngine, type Store } from "./engine";
 import { fromEnvelope, toEnvelope } from "./files";
 import type { Doc, EntityType } from "./merge";
 import { COLUMNS, createSqliteStore, deviceId, resetSyncState, SYNCED_SETTINGS } from "./store";
+import { memoryTransport } from "./transport/transport";
 
 let db: Db;
 
@@ -62,7 +64,51 @@ const applied = (id: string, type: EntityType, fields: Record<string, unknown>, 
   conflict: null,
 });
 
+/** One local scan, as the engine runs it at the start of every round. */
+const scan = () =>
+  createEngine({
+    transport: memoryTransport(),
+    store,
+    clock: createClock("me", () => 1_000),
+    deviceId: "me",
+    deviceName: "me",
+    platform: "test",
+  }).recordLocalChanges();
+
 describe("sqlite store", () => {
+  it("keeps settings keys from a newer version out of the entity copy, so no scan removes them", async () => {
+    const fields = { currency: "EUR", fuel_price: "2.1", deleted: false };
+
+    await store.applyRemote([applied("settings", "settings", fields, "1")]);
+
+    const entry = (await store.entries()).get("settings");
+
+    expect(entry?.doc.fields).toEqual({ currency: "EUR", deleted: false });
+
+    expect(entry?.doc.clocks.fuel_price).toBe("1");
+
+    await scan();
+
+    expect(await store.outbox()).toEqual([]);
+  });
+
+  it("skips a record of an unknown kind and still applies the rest of the batch", async () => {
+    await store.applyRemote([
+      applied("toll-1", "record", { ...record, kind: "toll" }, "1"),
+      applied("car-1", "car", car(null), "1"),
+    ]);
+
+    expect(await new CarRepository(db).get("car-1")).not.toBeNull();
+
+    expect(await db.getFirstAsync("SELECT id FROM records WHERE id = ?", ["toll-1"])).toBeNull();
+
+    expect((await store.entries()).has("toll-1")).toBe(false);
+
+    await scan();
+
+    expect(await store.outbox()).toEqual([]);
+  });
+
   it("rows() never contains device-local data", async () => {
     const settings = new SettingsRepository(db);
 

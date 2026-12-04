@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Db, newId, nowIso } from "../data/db";
+import { RECORD_SCHEMAS } from "../data/repositories/records";
 import type { Entry, Row, Store, SyncState } from "./engine";
 import { Envelope, toEnvelope } from "./files";
 import type { EntityType } from "./merge";
@@ -199,6 +200,9 @@ async function writeFields(db: Db, type: EntityType, id: string, fields: Record<
   }
 }
 
+const pick = (fields: Record<string, unknown>, keys: string[]) =>
+  Object.fromEntries(Object.entries(fields).filter(([k]) => keys.includes(k)));
+
 async function writeEntity(db: Db, envelope: Envelope, doc: unknown) {
   await db.runAsync("INSERT OR REPLACE INTO sync_entities (id, type, hlc, deleted, doc) VALUES (?, ?, ?, ?, ?)", [
     envelope.id,
@@ -277,7 +281,22 @@ export function createSqliteStore(db: Db): Store {
 
     async applyRemote(changes) {
       await db.withTransactionAsync(async (tx) => {
-        for (const { id, type, doc } of changes) {
+        for (const change of changes) {
+          const { id, type } = change;
+
+          // A kind from a newer version would fail the CHECK and stall every sync. Skipped whole, like an
+          // unknown type: an entity copy without its row would read as a local delete and send a tombstone.
+          if (type === "record" && !Object.hasOwn(RECORD_SCHEMAS, String(change.doc.fields.kind))) {
+            continue;
+          }
+
+          // Settings keys from a newer version stay out of the copy (their clocks stay), or this device's
+          // next scan would see them missing from rows() and stamp a removal.
+          const doc =
+            type === "settings"
+              ? { ...change.doc, fields: pick(change.doc.fields, [...SYNCED_SETTINGS, "deleted"]) }
+              : change.doc;
+
           const envelope = toEnvelope(id, type, doc);
 
           const { deleted, ...fields } = doc.fields;
@@ -307,9 +326,11 @@ export function createSqliteStore(db: Db): Store {
     },
 
     async sent(envelopes) {
-      for (const e of envelopes) {
-        await db.runAsync("DELETE FROM outbox WHERE entity_id = ? AND hlc = ?", [e.id, e.hlc]);
-      }
+      await db.withTransactionAsync(async (tx) => {
+        for (const e of envelopes) {
+          await tx.runAsync("DELETE FROM outbox WHERE entity_id = ? AND hlc = ?", [e.id, e.hlc]);
+        }
+      });
     },
 
     async state() {
