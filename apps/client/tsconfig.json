@@ -21,6 +21,6 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/data/testDb.ts"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/data/testDb.ts", "src/test"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
