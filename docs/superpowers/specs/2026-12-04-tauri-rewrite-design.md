@@ -66,8 +66,8 @@ The owner is the only user today. The app must be ready to publish (Play Store, 
 ### Stack (same as Waraqa `CLAUDE.md` §2, minus desktop-only plugins)
 
 Tauri 2 (Rust) · React + TypeScript strict + Vite + Tailwind CSS (logical utilities only) · SQLite
-via `tauri-plugin-sql`, migrations in Rust · Zustand for UI state, repositories over SQLite as source
-of truth · Zod at every boundary · `tauri-plugin-http`, `-notification`, `-dialog`, `-fs`, `-opener`,
+via a small own Rust module (`db.rs`, rusqlite, one connection; see Task 2 ruling), migrations in Rust · Zustand for UI state, repositories over SQLite as source
+of truth (`tauri-plugin-sql` pools connections with no options, so BEGIN and COMMIT can land on different connections and new ones reset `foreign_keys` to ON) · Zod at every boundary · `tauri-plugin-http`, `-notification`, `-dialog`, `-fs`, `-opener`,
 `-log`, `-deep-link` (Android), `-single-instance` (desktop) · `keyring-core` with the Windows and
 Android native stores · `chacha20poly1305`, `argon2` · pnpm, ESLint, Prettier, Vitest. No editor
 (TipTap) and no FTS: Carify has no rich text or full-text search.

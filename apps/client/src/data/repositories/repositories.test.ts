@@ -230,3 +230,11 @@ test('a throwing transaction leaves no rows', async () => {
 
   expect(await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM cars', [])).toEqual({ n: 0 });
 });
+
+test('using the outer db inside a transaction throws', async () => {
+  await expect(
+    db.withTransactionAsync(async () => {
+      await db.getAllAsync('SELECT 1', []);
+    }),
+  ).rejects.toThrow('outer db used inside a transaction; use tx');
+});

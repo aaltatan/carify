@@ -1,16 +1,16 @@
-import Database from '@tauri-apps/plugin-sql';
+import { invoke } from '@tauri-apps/api/core';
 import { error as logError } from '@tauri-apps/plugin-log';
 
 import type { Db, SqlValue } from './db';
 import { serial } from './serial';
 
-// The sql plugin can fail quietly, so every failure is logged (console + log file) and rethrown.
+// The sql layer can fail quietly, so every failure is logged (console + log file) and rethrown.
 function fail(e: unknown, sql: string): never {
   const message = `SQL failed: ${String(e)} | ${sql}`;
 
   console.error(message);
 
-  void logError(message);
+  logError(message).catch(() => undefined);
 
   throw e instanceof Error ? e : new Error(String(e));
 }
@@ -23,25 +23,21 @@ async function logged<T>(sql: string, job: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Opens the app database behind the Db interface, with real transactions. */
+/** Opens the app database (one rusqlite connection in Rust, see db.rs) behind the Db interface. */
 export async function openTauriDb(): Promise<Db> {
-  const sqlite = await Database.load('sqlite:carify.db');
+  const select = <T>(sql: string, params: SqlValue[]) => invoke<T[]>('db_select', { sql, params });
 
-  // Merge can deliver children before their parents, and v1 never relied on cascades.
-  await sqlite.execute('PRAGMA foreign_keys = OFF', []);
-
-  // The sql plugin hands each call to a connection pool. Because every call goes through this one
-  // queue, only one statement is ever in flight, so the pool never opens a second connection and
-  // BEGIN, the task's statements and COMMIT all share the same one.
+  // Rust owns a single connection, so every statement, BEGIN and COMMIT included, runs on that same
+  // connection. The queue keeps other callers from interleaving statements into an open transaction.
   const queue = serial();
 
   const raw: Db = {
-    execAsync: (sql) => logged(sql, async () => void (await sqlite.execute(sql, []))),
-    runAsync: (sql, params: SqlValue[]) =>
-      logged(sql, async () => ({ changes: (await sqlite.execute(sql, params)).rowsAffected })),
-    getAllAsync: <T>(sql: string, params: SqlValue[]) => logged(sql, () => sqlite.select<T[]>(sql, params)),
+    execAsync: (sql) => logged(sql, async () => void (await invoke('db_execute', { sql, params: [] }))),
+    runAsync: (sql, params) =>
+      logged(sql, async () => ({ changes: await invoke<number>('db_execute', { sql, params }) })),
+    getAllAsync: <T>(sql: string, params: SqlValue[]) => logged(sql, () => select<T>(sql, params)),
     getFirstAsync: <T>(sql: string, params: SqlValue[]) =>
-      logged(sql, async () => (await sqlite.select<T[]>(sql, params))[0] ?? null),
+      logged(sql, async () => (await select<T>(sql, params))[0] ?? null),
     withTransactionAsync: () => Promise.reject(new Error('nested transactions are not supported')),
   };
 

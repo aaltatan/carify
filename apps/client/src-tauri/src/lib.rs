@@ -1,3 +1,7 @@
+mod db;
+
+use tauri::Manager;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -6,7 +10,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_sql::Builder::default().build())
+        .setup(|app| {
+            app.manage(db::open(app.handle())?);
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![db::db_execute, db::db_select])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
