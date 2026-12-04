@@ -109,7 +109,7 @@ const PAYLOADS = {
 export const ENTITY_TYPES = Object.keys(PAYLOADS) as EntityType[];
 
 export function isEntityType(type: string): type is EntityType {
-  return type in PAYLOADS;
+  return Object.hasOwn(PAYLOADS, type);
 }
 
 export function toEnvelope(id: string, type: EntityType, doc: Doc): Envelope {

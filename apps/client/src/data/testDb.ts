@@ -4,7 +4,8 @@ import type { Db, SqlValue } from './db';
 
 /** In-memory Node SQLite behind the Db interface. Test-only. */
 export async function openTestDb(): Promise<Db> {
-  const sqlite = new DatabaseSync(':memory:');
+  // Like the app connection (db.rs): merge can deliver children before their parents.
+  const sqlite = new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });
 
   const raw: Db = {
     async execAsync(sql: string) {

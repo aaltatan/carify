@@ -61,6 +61,26 @@ const MIGRATIONS: string[] = [
     sent_at TEXT NOT NULL
   );
   `,
+  `
+  -- Device-local only, never synced: this device's copy of every entity it has synced.
+  CREATE TABLE sync_entities (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    hlc TEXT NOT NULL,
+    deleted INTEGER NOT NULL,
+    doc TEXT NOT NULL
+  );
+
+  -- Changes waiting for upload: one row per entity, holding its newest envelope.
+  CREATE TABLE outbox (
+    entity_id TEXT PRIMARY KEY,
+    hlc TEXT NOT NULL,
+    envelope TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `,
 ];
 
 /** Applies the migrations newer than PRAGMA user_version, each in its own transaction. */

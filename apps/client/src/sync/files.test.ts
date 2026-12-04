@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromEnvelope, toEnvelope } from "./files";
+import { fromEnvelope, isEntityType, toEnvelope } from "./files";
 
 const car = {
   make: "Toyota",
@@ -55,5 +55,9 @@ describe("envelopes", () => {
     const ok = toEnvelope("r1", "record", { fields: { ...record, date: "2026-01-01" }, clocks: { date: "1" } });
 
     expect(fromEnvelope({ ...ok, type: "record" }).fields.odometerValue).toBeNull();
+  });
+
+  it("know only their own entity types, not Object.prototype names", () => {
+    expect([isEntityType("car"), isEntityType("constructor"), isEntityType("toString")]).toEqual([true, false, false]);
   });
 });

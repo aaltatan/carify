@@ -1,0 +1,245 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Db } from "../data/db";
+import { migrate } from "../data/migrations";
+import { CarRepository } from "../data/repositories/cars";
+import { MaintenanceRepository } from "../data/repositories/maintenance";
+import { RecordRepository } from "../data/repositories/records";
+import { SettingsRepository } from "../data/repositories/settings";
+import { openTestDb } from "../data/testDb";
+import type { Store } from "./engine";
+import { fromEnvelope, toEnvelope } from "./files";
+import type { Doc, EntityType } from "./merge";
+import { COLUMNS, createSqliteStore, deviceId, resetSyncState, SYNCED_SETTINGS } from "./store";
+
+let db: Db;
+
+let store: Store;
+
+beforeEach(async () => {
+  db = await openTestDb();
+
+  await migrate(db);
+
+  store = createSqliteStore(db);
+});
+
+const T = "2026-01-01T00:00:00.000Z";
+
+const car = (deletedAt: string | null) => ({
+  make: "Toyota",
+  model: "Corolla",
+  year: 2015,
+  nickname: null,
+  profileJson: '{"make":"Toyota","model":"Corolla","year":2015}',
+  archivedAt: null,
+  createdAt: T,
+  updatedAt: T,
+  deletedAt,
+  deleted: false,
+});
+
+const record = {
+  carId: "car-1",
+  kind: "reading",
+  date: "2026-01-01",
+  odometerValue: 50000,
+  odometerUnit: "km",
+  amountMinor: null,
+  dataJson: '{"date":"2026-01-01","odometer":{"value":50000,"unit":"km"}}',
+  createdAt: T,
+  updatedAt: T,
+  deletedAt: null,
+  deleted: false,
+};
+
+const clocksFor = (fields: Record<string, unknown>, hlc: string) =>
+  Object.fromEntries(Object.keys(fields).map((k) => [k, hlc]));
+
+const applied = (id: string, type: EntityType, fields: Record<string, unknown>, hlc: string) => ({
+  id,
+  type,
+  doc: { fields, clocks: clocksFor(fields, hlc) } satisfies Doc,
+  conflict: null,
+});
+
+describe("sqlite store", () => {
+  it("rows() never contains device-local data", async () => {
+    const settings = new SettingsRepository(db);
+
+    await settings.set("language", "ar");
+
+    for (const key of SYNCED_SETTINGS) {
+      await settings.set(key, `v-${key}`);
+    }
+
+    await db.runAsync("INSERT INTO notification_log (key, sent_at) VALUES (?, ?)", ["due:x", T]);
+
+    const created = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2019 });
+
+    const [oil] = await new MaintenanceRepository(db).list(created.id);
+
+    await new RecordRepository(db).addService(
+      created.id,
+      { date: "2026-01-01", service_type: "oil_change", odometer: { value: 50000, unit: "km" } },
+      [oil.id],
+    );
+
+    const rows = await store.rows();
+
+    expect(Object.keys(rows.get("settings")?.fields ?? {}).sort()).toEqual([...SYNCED_SETTINGS].sort());
+
+    const types = new Set<string>();
+
+    for (const [id, row] of rows) {
+      types.add(row.type);
+
+      expect(JSON.stringify(row.fields)).not.toContain("due:x");
+
+      if (row.type !== "settings") {
+        const allowed = Object.keys(COLUMNS[row.type as keyof typeof COLUMNS].map);
+
+        expect(Object.keys(row.fields).filter((k) => !allowed.includes(k))).toEqual([]);
+      }
+
+      // Every row fits its payload shape, so another device accepts it.
+      const envelope = toEnvelope(id, row.type, { fields: { ...row.fields, deleted: false }, clocks: { x: "1" } });
+
+      expect(() => fromEnvelope({ ...envelope, type: row.type })).not.toThrow();
+    }
+
+    expect([...types].sort()).toEqual(["car", "maintenanceItem", "record", "serviceItem", "settings"]);
+  });
+
+  it("applyRemote writes a record whose car is missing", async () => {
+    await store.applyRemote([applied("rec-1", "record", record, "1")]);
+
+    const raw = await db.getFirstAsync<{ id: string }>("SELECT id FROM records WHERE id = ?", ["rec-1"]);
+
+    expect(raw?.id).toBe("rec-1");
+
+    await store.applyRemote([applied("car-1", "car", car(null), "2")]);
+
+    expect(await new CarRepository(db).get("car-1")).not.toBeNull();
+
+    expect((await new RecordRepository(db).list("car-1")).map((r) => r.id)).toEqual(["rec-1"]);
+  });
+
+  it("a remote delete hides the row, a later remote restore shows it", async () => {
+    const cars = new CarRepository(db);
+
+    await store.applyRemote([applied("car-1", "car", car(null), "1")]);
+
+    expect((await cars.list()).map((c) => c.id)).toEqual(["car-1"]);
+
+    await store.applyRemote([applied("car-1", "car", car(T), "2")]);
+
+    expect(await cars.list()).toEqual([]);
+
+    await store.applyRemote([applied("car-1", "car", car(null), "3")]);
+
+    expect((await cars.list()).map((c) => c.id)).toEqual(["car-1"]);
+
+    const entry = (await store.entries()).get("car-1");
+
+    expect(entry?.doc.fields.deletedAt).toBeNull();
+
+    expect(entry?.doc.clocks.deletedAt).toBe("3");
+  });
+
+  it("writes booleans as 0/1 and reads them back as booleans", async () => {
+    const item = {
+      carId: "car-1",
+      serviceType: "oil_change",
+      name: null,
+      intervalKm: 10000,
+      intervalMonths: 12,
+      soonKm: 1000,
+      soonDays: 30,
+      enabled: false,
+      position: 0,
+      createdAt: T,
+      updatedAt: T,
+      deletedAt: null,
+      deleted: false,
+    };
+
+    await store.applyRemote([applied("item-1", "maintenanceItem", item, "1")]);
+
+    const raw = await db.getFirstAsync<{ enabled: number }>("SELECT enabled FROM maintenance_items WHERE id = ?", [
+      "item-1",
+    ]);
+
+    expect(raw?.enabled).toBe(0);
+
+    expect((await store.rows()).get("item-1")?.fields.enabled).toBe(false);
+  });
+
+  it("applies only the synced settings keys", async () => {
+    await new SettingsRepository(db).set("language", "ar");
+
+    const fields = { currency: "EUR", language: "en", soon_km: "500", deleted: false };
+
+    await store.applyRemote([applied("settings", "settings", fields, "1")]);
+
+    const settings = new SettingsRepository(db);
+
+    expect(await settings.get("currency", "")).toBe("EUR");
+
+    expect(await settings.get("soon_km", "")).toBe("500");
+
+    expect(await settings.get("language", "")).toBe("ar");
+  });
+
+  it("saveLocal then outbox returns one envelope per entity", async () => {
+    const save = (id: string, hlc: string) => {
+      const doc = { fields: { ...car(null) }, clocks: clocksFor(car(null), hlc) };
+
+      return { id, envelope: toEnvelope(id, "car", doc), doc };
+    };
+
+    await store.saveLocal([save("car-1", "1"), save("car-2", "1")]);
+
+    await store.saveLocal([save("car-1", "2")]);
+
+    const outbox = await store.outbox();
+
+    expect(outbox.map((e) => [e.id, e.hlc])).toEqual([
+      ["car-1", "2"],
+      ["car-2", "1"],
+    ]);
+
+    expect((await store.entries()).get("car-1")?.doc.clocks.make).toBe("2");
+
+    await store.sent([outbox[1]]);
+
+    expect((await store.outbox()).map((e) => e.id)).toEqual(["car-1"]);
+  });
+
+  it("keeps sync state and device id, and resets the state on sign-out", async () => {
+    const id = await deviceId(db);
+
+    expect(await deviceId(db)).toBe(id);
+
+    await store.saveState({ started: true, nextSeq: 4, read: { other: 2 }, lastStatusAt: 1, lastSnapshotAt: 2 });
+
+    expect((await store.state()).nextSeq).toBe(4);
+
+    await store.saveLocal([
+      {
+        id: "car-1",
+        envelope: toEnvelope("car-1", "car", { fields: car(null), clocks: {} }),
+        doc: { fields: car(null), clocks: {} },
+      },
+    ]);
+
+    await resetSyncState(db);
+
+    expect(await store.state()).toEqual({ started: false, nextSeq: 1, read: {}, lastStatusAt: 0, lastSnapshotAt: 0 });
+
+    expect(await store.outbox()).toEqual([]);
+
+    expect((await store.entries()).size).toBe(0);
+
+    expect(await deviceId(db)).toBe(id);
+  });
+});
