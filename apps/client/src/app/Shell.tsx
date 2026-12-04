@@ -44,6 +44,8 @@ export function Shell() {
 
   const stack = useNav((s) => s.stack);
 
+  const push = useNav((s) => s.push);
+
   const top = stack[stack.length - 1] ?? { name: "garage" as const };
 
   const Screen = SCREENS[top.name];
@@ -60,7 +62,19 @@ export function Shell() {
             </button>
           )}
 
-          <span className="font-bold">{t(titleKey(top))}</span>
+          <span className="flex-1 font-bold">{t(titleKey(top))}</span>
+
+          {top.name === "garage" && (
+            <>
+              <button aria-label={t("garage.add_car")} className="px-2 py-1" onClick={() => push({ name: "newCar" })}>
+                +
+              </button>
+
+              <button aria-label={t("settings.title")} className="px-2 py-1" onClick={() => push({ name: "settings" })}>
+                ⚙
+              </button>
+            </>
+          )}
         </header>
 
         <div className="flex-1 overflow-y-auto">

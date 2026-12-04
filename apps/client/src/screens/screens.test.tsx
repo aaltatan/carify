@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { Shell } from "../app/Shell";
 import { useNav } from "../app/nav";
 import { CarRepository } from "../data/repositories/cars";
 import { RecordRepository } from "../data/repositories/records";
@@ -139,4 +140,12 @@ test("archiving asks first, hides the car, and the garage restores it", async ()
   fireEvent.click(screen.getByText("Restore"));
 
   await waitFor(async () => expect((await cars.get(car.id))?.archived_at).toBeNull());
+});
+
+test("garage top bar opens settings", async () => {
+  await renderWithApp(<Shell />, await testDb());
+
+  fireEvent.click(await screen.findByLabelText("Settings"));
+
+  expect(top()).toEqual({ name: "settings" });
 });
