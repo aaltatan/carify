@@ -85,6 +85,7 @@ Android native stores · `chacha20poly1305`, `argon2` · pnpm, ESLint, Prettier,
 
 ### Data and sync
 
+- Migrations stay in TypeScript (`src/data/migrations.ts`, `PRAGMA user_version`) instead of moving to Rust. They run through the `Db` interface, so Vitest runs the exact same SQL against `node:sqlite`. Rust migrations would need a second copy for tests.
 - Local tables keep v1's shape: `cars`, `maintenance_items`, `records`, `service_items`,
   `settings`. Device-local only: `notification_log` plus Waraqa's `outbox`, `sync_entities`,
   `sync_state`.

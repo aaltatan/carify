@@ -1,0 +1,103 @@
+import { test, expect } from 'vitest';
+import { anchorFor, computeDue, type MaintenanceItem, maintenanceItemSchema } from './due';
+import { presets } from './presets';
+
+const oil: MaintenanceItem = {
+  id: 'i1',
+  car_id: 'c1',
+  service_type: 'oil_change',
+  interval_km: 10000,
+  interval_months: 12,
+  soon_km: 1000,
+  soon_days: 30,
+  enabled: true,
+};
+
+const anchor = { date: '2026-01-01', km: 50000 };
+
+test('ok when far from both limits', () => {
+  expect(computeDue(oil, anchor, 55000, '2026-06-01').status).toBe('ok');
+});
+
+test('soon by km', () => {
+  expect(computeDue(oil, anchor, 59200, '2026-06-01').status).toBe('soon');
+});
+
+test('overdue by km', () => {
+  expect(computeDue(oil, anchor, 60000, '2026-06-01').status).toBe('overdue');
+});
+
+test('soon by date', () => {
+  expect(computeDue(oil, anchor, 51000, '2026-12-10').status).toBe('soon');
+});
+
+test('overdue by date', () => {
+  expect(computeDue(oil, anchor, 51000, '2027-01-01').status).toBe('overdue');
+});
+
+test('the worse of km and date wins', () => {
+  expect(computeDue(oil, anchor, 60500, '2026-12-10').status).toBe('overdue');
+});
+
+test('unknown current km still gives both due points', () => {
+  expect(computeDue(oil, anchor, null, '2026-06-01')).toEqual({
+    status: 'ok',
+    dueKm: 60000,
+    dueDate: '2027-01-01',
+  });
+});
+
+test('date-only item ignores km', () => {
+  expect(computeDue({ ...oil, interval_km: null }, anchor, 99999, '2026-06-01').status).toBe('ok');
+});
+
+test('no anchor km means no km due point', () => {
+  expect(computeDue(oil, { date: '2026-01-01', km: null }, 70000, '2026-06-01').dueKm).toBeNull();
+});
+
+test('an item needs at least one interval', () => {
+  expect(maintenanceItemSchema.safeParse({ ...oil, interval_km: null, interval_months: null }).success).toBe(false);
+
+  expect(maintenanceItemSchema.safeParse(oil).success).toBe(true);
+});
+
+test('electric cars skip oil, engine filters and spark plugs', () => {
+  const types = presets.forFuel('electric').map((p) => p.service_type);
+
+  expect(types).not.toContain('oil_change');
+
+  expect(types).not.toContain('spark_plugs');
+
+  expect(types).toContain('cabin_filter');
+
+  expect(types).toHaveLength(10);
+});
+
+test('gasoline cars get all 14 presets in order', () => {
+  const list = presets.forFuel('gasoline');
+
+  expect(list).toHaveLength(14);
+
+  expect(list[0]).toMatchObject({ service_type: 'oil_change', interval_km: 10000, interval_months: 12 });
+
+  expect(list[13]).toMatchObject({ service_type: 'inspection', interval_km: null, interval_months: 12 });
+});
+
+test('anchor prefers the last service', () => {
+  const last = { date: '2026-05-01', km: 40000 };
+
+  expect(anchorFor(last, { date: '2020-01-01', km: 0 }, { date: '2021-01-01', km: 100 }, '2026-01-01')).toEqual(last);
+});
+
+test('anchor falls back to the purchase', () => {
+  expect(anchorFor(null, { date: '2020-01-01', km: 10 }, { date: '2021-01-01', km: 100 }, '2026-01-01')).toEqual({
+    date: '2020-01-01',
+    km: 10,
+  });
+});
+
+test('anchor falls back to the first reading and item creation', () => {
+  expect(anchorFor(null, null, { date: '2021-01-01', km: 100 }, '2026-01-01')).toEqual({ date: '2026-01-01', km: 100 });
+
+  expect(anchorFor(null, null, null, '2026-01-01')).toEqual({ date: '2026-01-01', km: null });
+});
