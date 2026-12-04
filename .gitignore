@@ -13,3 +13,5 @@ keystore.properties
 
 # local data
 *.db
+*.pem
+*.key

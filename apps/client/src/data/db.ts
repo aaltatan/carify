@@ -1,6 +1,6 @@
 export type SqlValue = string | number | null;
 
-/** The slice of expo-sqlite's SQLiteDatabase the app uses; a Node adapter implements it in tests. */
+/** The slice of the SQLite database the app uses; a Node adapter implements it in tests. */
 export interface Db {
   execAsync(sql: string): Promise<void>;
   runAsync(sql: string, params: SqlValue[]): Promise<{ changes: number }>;
