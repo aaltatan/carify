@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile",
+  "description": "Android: same main window, mobile-only permissions",
+  "windows": ["main"],
+  "platforms": ["android"],
+  "permissions": ["core:default", "notification:default"]
+}
