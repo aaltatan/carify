@@ -6,9 +6,19 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      // jsdom tests run in Vite's client environment, which refuses to bundle Node built-ins; testDb.ts needs node:sqlite.
+      name: "externalize-node-sqlite",
+      enforce: "pre" as const,
+      resolveId: (id: string) => (id === "node:sqlite" ? { id, external: true } : null),
+    },
+  ],
 
   test: { environment: "node" },
+
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

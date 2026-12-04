@@ -10,9 +10,7 @@ import type {
 import { fromMinor, toMinor } from '../domain/money';
 import { parseLocaleNumber } from '../domain/numbers';
 import { type VehicleProfile, vehicleProfileSchema } from '../domain/schemas';
-
-/** A number typed with its unit. */
-export type QuantityInput = { text: string; unit: string };
+import type { QuantityInput } from './fields';
 
 type UnitPrefs = { currency: string; length: string; volume: string; pressure: string; fuel_efficiency: string };
 
