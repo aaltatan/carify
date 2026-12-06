@@ -123,7 +123,7 @@ test("reminder fields follow prefs a sync brought in, unless being edited", asyn
     db,
   );
 
-  const km = (await screen.findByLabelText("Warn before")) as HTMLInputElement;
+  const km = (await screen.findByLabelText("Warn before (km)")) as HTMLInputElement;
 
   const days = screen.getByLabelText("Warn before (days)") as HTMLInputElement;
 

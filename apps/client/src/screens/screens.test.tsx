@@ -69,6 +69,9 @@ test("adding a car lists it in the garage", async () => {
 
   await waitFor(() => expect(top()?.name).toBe("car"));
 
+  // Back from the new car leads to the garage, also on a phone where there is no sidebar.
+  expect(useNav.getState().stack.map((s) => s.name)).toEqual(["garage", "car"]);
+
   expect((await new CarRepository(db).list()).map((c) => c.profile.model)).toEqual(["Rio"]);
 
   cleanup();
@@ -133,7 +136,7 @@ test("archiving asks first, hides the car, and the garage restores it", async ()
 
   expect(screen.queryByText("Toyota Corolla")).toBeNull();
 
-  fireEvent.click(await screen.findByText("Archived cars"));
+  fireEvent.click(await screen.findByText(/^Archived cars/));
 
   expect(await screen.findByText("Toyota Corolla")).toBeTruthy();
 
@@ -150,7 +153,7 @@ test("garage top bar opens settings", async () => {
   expect(top()).toEqual({ name: "settings" });
 });
 
-test("the phone top bar of a car shows the car's name", async () => {
+test("the top bar of a car shows the car's name", async () => {
   const db = await testDb();
 
   const car = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2010, nickname: "Old faithful" });
@@ -159,7 +162,7 @@ test("the phone top bar of a car shows the car's name", async () => {
 
   const { container } = await renderWithApp(<Shell />, db);
 
-  const title = () => container.querySelector("header span.font-bold")?.textContent;
+  const title = () => container.querySelector("header h1")?.textContent;
 
   await waitFor(() => expect(title()).toBe("Old faithful"));
 });

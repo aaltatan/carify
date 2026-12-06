@@ -6,9 +6,9 @@ import { encryptionChanged, useSyncStatus } from "../sync/loop";
 
 const MIN_LENGTH = 8;
 
-const field = "block w-full max-w-xs rounded-md border border-neutral-400 px-2 py-1";
+const field = "field block max-w-sm";
 
-const primary = "rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50";
+const primary = "btn btn-primary";
 
 /** Under Google Drive sync: turn end-to-end encryption on, or unlock it on another device. */
 export function EncryptionSection() {
@@ -68,21 +68,21 @@ export function EncryptionSection() {
   }
 
   return (
-    <div className="mt-4 space-y-2 border-t border-neutral-300 pt-3">
+    <div className="mt-5 space-y-3 border-t border-line pt-4">
       <h3 className="font-semibold">{t("crypto.title")}</h3>
 
       {status === "ready" && <p>{t("crypto.on")}</p>}
 
       {status === "off" && (
         <form
-          className="space-y-2"
+          className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
 
             turnOn();
           }}
         >
-          <p className="text-sm opacity-70">{t("crypto.explain")}</p>
+          <p className="text-sm text-muted">{t("crypto.explain")}</p>
 
           <input
             type="password"
@@ -112,14 +112,14 @@ export function EncryptionSection() {
 
       {status === "locked" && (
         <form
-          className="space-y-2"
+          className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
 
             void run(() => unlock(db, first));
           }}
         >
-          <p className="text-sm opacity-70">{t("crypto.locked_explain")}</p>
+          <p className="text-sm text-muted">{t("crypto.locked_explain")}</p>
 
           <input
             type="password"
@@ -138,7 +138,7 @@ export function EncryptionSection() {
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

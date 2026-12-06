@@ -10,6 +10,7 @@ import { useApp } from "../providers/AppProvider";
 import { PREF_UNITS, type PrefUnitKey } from "../providers/prefs";
 import { isSignedIn, useAccount } from "../sync/account";
 import { NumberField, SelectField, TextField } from "../ui/fields";
+import { Icon } from "../ui/Icon";
 import { SyncSection } from "./SyncSection";
 
 const UNIT_LABELS: Record<PrefUnitKey, string> = {
@@ -20,6 +21,10 @@ const UNIT_LABELS: Record<PrefUnitKey, string> = {
 };
 
 const LANGUAGES: Language[] = ["en", "ar"];
+
+const card = "card p-4";
+
+const heading = "mb-3 font-semibold";
 
 export function Settings() {
   const { t } = useT();
@@ -54,6 +59,15 @@ export function Settings() {
 
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
 
+  // Units and language apply at once; currency and reminders wait for Save, which says when it is done.
+  const [saved, setSaved] = useState(false);
+
+  const edit = (setter: (v: string) => void) => (v: string) => {
+    setter(v);
+
+    setSaved(false);
+  };
+
   const save = async () => {
     const code = currency.trim().toUpperCase();
 
@@ -82,6 +96,8 @@ export function Settings() {
     await setPref("soon_km", Math.round(km));
 
     await setPref("soon_days", Math.round(days));
+
+    setSaved(true);
   };
 
   const exportFile = async () => {
@@ -121,77 +137,106 @@ export function Settings() {
   };
 
   return (
-    <div className="p-4 pb-12">
-      <h2 className="mb-2 font-bold">{t("settings.language")}</h2>
+    <div className="space-y-4 p-4 pb-12">
+      <section className={card}>
+        <h2 className={heading}>{t("settings.language")}</h2>
 
-      <div className="mb-4 flex gap-2" role="group" aria-label={t("settings.language")}>
-        {LANGUAGES.map((language) => (
-          <button
-            key={language}
-            aria-pressed={prefs.language === language}
-            className="rounded-md border border-neutral-400 px-3 py-2 aria-pressed:bg-neutral-200 aria-pressed:font-bold dark:aria-pressed:bg-neutral-700"
-            onClick={() => setPref("language", language)}
-          >
-            {t(`language.${language}`)}
+        <div className="inline-flex rounded-lg border border-line bg-sunken p-1" role="group" aria-label={t("settings.language")}>
+          {LANGUAGES.map((language) => (
+            <button
+              key={language}
+              aria-pressed={prefs.language === language}
+              className="min-h-10 cursor-pointer rounded-md px-4 text-muted transition-colors aria-pressed:bg-surface aria-pressed:font-medium aria-pressed:text-ink aria-pressed:shadow-sm"
+              onClick={() => setPref("language", language)}
+            >
+              {t(`language.${language}`)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className={heading}>{t("settings.units")}</h2>
+
+        <div className="grid gap-x-3 sm:grid-cols-2">
+          {(Object.keys(PREF_UNITS) as PrefUnitKey[]).map((key) => (
+            <SelectField
+              key={key}
+              label={t(UNIT_LABELS[key])}
+              value={prefs[key]}
+              options={PREF_UNITS[key]
+                .filter((u) => units.has(key as FamilyId, u))
+                .map((u) => ({ value: u, label: t(labelKey(key as FamilyId, u)) }))}
+              onChange={(unit) => setPref(key, unit)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className={heading}>{t("settings.currency")}</h2>
+
+        <TextField label={t("settings.currency")} value={currency} onChange={edit(setCurrency)} error={errors.currency} disabled={signedIn} />
+
+        {errors.currency === undefined && (
+          <p className="-mt-2 mb-4 text-sm text-muted">{t(signedIn ? "settings.currency_signed_in" : "settings.currency_hint")}</p>
+        )}
+
+        <h2 className={`${heading} mt-6`}>{t("settings.reminders")}</h2>
+
+        <div className="grid items-end gap-x-3 sm:grid-cols-2">
+          <NumberField
+            label={`${t("maintenance.soon_distance")} (${t(labelKey("length", "km"))})`}
+            value={soonKm}
+            onChange={edit(setSoonKm)}
+            error={errors.reminders}
+          />
+
+          <NumberField label={t("maintenance.soon_days")} value={soonDays} onChange={edit(setSoonDays)} />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button className="btn btn-primary" onClick={save}>
+            {t("common.save")}
           </button>
-        ))}
-      </div>
 
-      <h2 className="mb-2 font-bold">{t("settings.units")}</h2>
+          {saved && (
+            <span role="status" className="flex items-center gap-1.5 text-sm text-ok">
+              <Icon name="check" className="size-4" />
 
-      {(Object.keys(PREF_UNITS) as PrefUnitKey[]).map((key) => (
-        <SelectField
-          key={key}
-          label={t(UNIT_LABELS[key])}
-          value={prefs[key]}
-          options={PREF_UNITS[key]
-            .filter((u) => units.has(key as FamilyId, u))
-            .map((u) => ({ value: u, label: t(labelKey(key as FamilyId, u)) }))}
-          onChange={(unit) => setPref(key, unit)}
-        />
-      ))}
+              {t("common.saved")}
+            </span>
+          )}
+        </div>
+      </section>
 
-      <h2 className="mb-2 font-bold">{t("settings.currency")}</h2>
+      <section className={card}>
+        <SyncSection />
+      </section>
 
-      <TextField label={t("settings.currency")} value={currency} onChange={setCurrency} error={errors.currency} disabled={signedIn} />
+      <section className={card}>
+        <h2 className={heading}>{t("settings.backup")}</h2>
 
-      {errors.currency === undefined && (
-        <p className="mb-3 text-sm opacity-70">{t(signedIn ? "settings.currency_signed_in" : "settings.currency_hint")}</p>
-      )}
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-secondary" onClick={exportFile}>
+            {t("settings.export")}
+          </button>
 
-      <h2 className="mb-2 font-bold">{t("settings.reminders")}</h2>
+          <button className="btn btn-secondary" disabled={signedIn} onClick={importFile}>
+            {t("settings.import")}
+          </button>
+        </div>
 
-      <NumberField label={t("maintenance.soon_distance")} value={soonKm} onChange={setSoonKm} error={errors.reminders} />
+        {message && (
+          <p role="status" className={`mt-3 text-sm ${message.error ? "text-danger" : "text-ok"}`}>
+            {message.text}
+          </p>
+        )}
 
-      <NumberField label={t("maintenance.soon_days")} value={soonDays} onChange={setSoonDays} />
+        {signedIn && <p className="mt-3 text-sm text-muted">{t("settings.import_signed_in")}</p>}
 
-      <button className="mt-2 rounded-md bg-blue-600 px-4 py-2 text-white" onClick={save}>
-        {t("common.save")}
-      </button>
-
-      <SyncSection />
-
-      <h2 className="mb-2 mt-6 font-bold">{t("settings.backup")}</h2>
-
-      <div className="flex gap-2">
-        <button className="rounded-md border border-neutral-400 px-3 py-2" onClick={exportFile}>
-          {t("settings.export")}
-        </button>
-
-        <button className="rounded-md border border-neutral-400 px-3 py-2 disabled:opacity-50" disabled={signedIn} onClick={importFile}>
-          {t("settings.import")}
-        </button>
-      </div>
-
-      {signedIn && <p className="mt-2 text-sm opacity-70">{t("settings.import_signed_in")}</p>}
-
-      <p className="mt-2 text-sm opacity-70">{t("settings.import_cloud_first")}</p>
-
-      {message && (
-        <p role="status" className={message.error ? "mt-2 text-red-600" : "mt-2"}>
-          {message.text}
-        </p>
-      )}
+        <p className="mt-3 text-sm text-muted">{t("settings.import_cloud_first")}</p>
+      </section>
     </div>
   );
 }

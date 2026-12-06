@@ -23,13 +23,17 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   presets arrived. Update the app on all your devices before you log the new service types.
 - **Logging:** **Log service** (pick which schedule items it covers, and the next due point
   restarts from that day and odometer), **Log fuel**, **Log charging**, **Log expense**
-  (insurance, tax, parking, tolls and so on) or **Update km**. The current odometer is simply the
-  highest reading you entered. A lower number than the current one still saves, after a warning.
+  (insurance, tax, parking, tolls and so on) or **Update km**. A car's home only offers what its
+  fuel type uses: no charging for gasoline, diesel or plain hybrid cars, no fuel for electric
+  ones. The current odometer is simply the highest reading you entered. A lower number than the
+  current one still saves, after a warning.
+- **History:** every entry of a car, newest first. The bin icon on a row asks to confirm right
+  under that row, then deletes the entry.
 - **Reports:** per car and per year: totals by month, category and service, cost per km, and
   average fuel efficiency.
 - **Settings:** language (English / العربية), currency, units (distance, volume, tire pressure,
-  temperature, fuel efficiency), the default warning distance and days for new items, backup, and
-  Google Drive sync.
+  temperature, fuel efficiency), the default warning distance (in km) and days for new items,
+  backup, and Google Drive sync. Carify follows your device's light or dark theme.
 - **Notifications:** Android shows a notification when an item becomes due soon or overdue, even
   when the app is closed (the first time, it asks you to allow notifications). On Windows, Carify
   checks when it starts and then every hour while it's running. Each device keeps its own record

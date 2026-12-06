@@ -21,16 +21,16 @@ export function Profile({ carId }: { carId: string }) {
 
   // Archiving hides the car from the garage, so it asks first; it can be restored there.
   const footer = confirming ? (
-    <div role="alertdialog" className="mt-6 rounded-lg border border-red-300 p-4">
+    <div role="alertdialog" aria-label={t("car.archive")} className="mt-6 rounded-xl border border-danger/40 bg-danger-soft p-4">
       <p>{t("car.archive_confirm")}</p>
 
-      <div className="mt-3 flex gap-3">
-        <button className="px-3 py-2" onClick={() => setConfirming(false)}>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button className="btn btn-secondary" onClick={() => setConfirming(false)}>
           {t("common.cancel")}
         </button>
 
         <button
-          className="px-3 py-2 text-red-700"
+          className="btn btn-danger"
           onClick={async () => {
             await cars.archive(carId);
 
@@ -44,7 +44,7 @@ export function Profile({ carId }: { carId: string }) {
       </div>
     </div>
   ) : (
-    <button className="mt-6 text-red-700" onClick={() => setConfirming(true)}>
+    <button className="btn mt-6 -ms-4 px-4 text-danger hover:bg-danger-soft" onClick={() => setConfirming(true)}>
       {t("car.archive")}
     </button>
   );

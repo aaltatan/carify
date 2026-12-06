@@ -205,9 +205,9 @@ export function AppProvider({ db: given, notifier, children }: { db?: Db; notifi
   if (failure !== null) {
     return (
       <div role="alert" className="p-4">
-        <p className="font-bold">{t("app.open_failed")}</p>
+        <p className="font-semibold">{t("app.open_failed")}</p>
 
-        <p className="text-sm opacity-70">{failure}</p>
+        <p className="text-sm text-muted">{failure}</p>
       </div>
     );
   }

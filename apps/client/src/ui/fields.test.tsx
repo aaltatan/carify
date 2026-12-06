@@ -23,7 +23,7 @@ test("the length quantity field offers length units only", () => {
 
   expect(screen.queryByRole("option", { name: "kg" })).toBeNull();
 
-  fireEvent.change(screen.getByLabelText("Units"), { target: { value: "mi" } });
+  fireEvent.change(screen.getByLabelText("Odometer: Units"), { target: { value: "mi" } });
 
   expect(onChange).toHaveBeenCalledWith({ text: "", unit: "mi" });
 });

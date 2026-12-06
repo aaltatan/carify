@@ -17,7 +17,9 @@ import { useApp, useLoad } from "../providers/AppProvider";
 import { BarList } from "../ui/BarList";
 import { formatQuantity, money } from "../ui/format";
 
-const card = "mb-3 rounded-lg border border-black/10 p-4";
+const card = "card mb-4 p-4";
+
+const stat = "text-sm text-muted";
 
 export function Reports({ carId }: { carId: string }) {
   const { t, language } = useT();
@@ -68,12 +70,12 @@ export function Reports({ carId }: { carId: string }) {
 
   return (
     <div className="p-4 pb-12">
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t("reports.year")}>
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t("reports.year")}>
         {years.map((y) => (
           <button
             key={y}
             aria-pressed={y === year}
-            className="rounded-full border border-black/20 px-3 py-1 aria-pressed:bg-blue-600 aria-pressed:text-white"
+            className="num min-h-11 cursor-pointer rounded-full border border-line bg-surface px-4 transition-colors hover:bg-sunken aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink"
             onClick={() => setYear(y)}
           >
             {String(y)}
@@ -81,54 +83,51 @@ export function Reports({ carId }: { carId: string }) {
         ))}
       </div>
 
-      <section className={card}>
-        <div className="text-sm font-medium">{t("reports.total")}</div>
+      <section className={`${card} grid gap-4 sm:grid-cols-3`}>
+        <div>
+          <div className={stat}>{t("reports.total")}</div>
 
-        <div className="text-2xl">{show(total)}</div>
+          <div className="num text-3xl font-semibold tracking-tight">{show(total)}</div>
+        </div>
 
         {perKm !== null && (
-          <>
-            <div className="mt-3 text-sm font-medium">{t("reports.cost_per_km", { unit: t(labelKey("length", prefs.length)) })}</div>
+          <div>
+            <div className={stat}>{t("reports.cost_per_km", { unit: t(labelKey("length", prefs.length)) })}</div>
 
-            <div className="text-xl">{show(Math.round(perKm * units.convert(1, "length", prefs.length, "km")))}</div>
-          </>
+            <div className="num text-xl font-medium">{show(Math.round(perKm * units.convert(1, "length", prefs.length, "km")))}</div>
+          </div>
         )}
 
         {efficiency !== null && (
-          <>
-            <div className="mt-3 text-sm font-medium">{t("reports.avg_efficiency")}</div>
+          <div>
+            <div className={stat}>{t("reports.avg_efficiency")}</div>
 
-            <div className="text-xl">{formatQuantity(efficiency, "fuel_efficiency", language, t)}</div>
-          </>
+            <div className="num text-xl font-medium">{formatQuantity(efficiency, "fuel_efficiency", language, t)}</div>
+          </div>
         )}
       </section>
 
       {total === 0 ? (
-        <p>{t("reports.no_data")}</p>
+        <p className="py-8 text-center text-muted">{t("reports.no_data")}</p>
       ) : (
-        <>
-          <section className={card}>
-            <h2 className="mb-2 font-medium">{t("reports.by_month")}</h2>
+        [
+          {
+            title: "reports.by_month",
+            list: totalsByMonth(inYear, year)
+              .map((value, m) => ({ key: String(m), label: monthName(m), value, display: show(value) }))
+              .filter((b) => b.value > 0),
+          },
+          { title: "reports.by_category", list: bars(totalsByCategory(inYear), "expense_category") },
+          { title: "reports.by_service", list: bars(totalsByServiceType(inYear), "service_type") },
+        ]
+          .filter((group) => group.list.length > 0)
+          .map((group) => (
+            <section key={group.title} className={card}>
+              <h2 className="mb-3 font-semibold">{t(group.title)}</h2>
 
-            <BarList
-              bars={totalsByMonth(inYear, year)
-                .map((value, m) => ({ key: String(m), label: monthName(m), value, display: show(value) }))
-                .filter((b) => b.value > 0)}
-            />
-          </section>
-
-          <section className={card}>
-            <h2 className="mb-2 font-medium">{t("reports.by_category")}</h2>
-
-            <BarList bars={bars(totalsByCategory(inYear), "expense_category")} />
-          </section>
-
-          <section className={card}>
-            <h2 className="mb-2 font-medium">{t("reports.by_service")}</h2>
-
-            <BarList bars={bars(totalsByServiceType(inYear), "service_type")} />
-          </section>
-        </>
+              <BarList bars={group.list} />
+            </section>
+          ))
       )}
     </div>
   );

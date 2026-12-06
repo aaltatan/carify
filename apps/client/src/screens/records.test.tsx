@@ -112,7 +112,7 @@ test("history lists entries and deletes one after confirming", async () => {
 
   expect(screen.getByText("Fuel")).toBeTruthy();
 
-  fireEvent.click(screen.getAllByLabelText("Delete")[1]);
+  fireEvent.click(screen.getAllByLabelText(/^Delete:/)[1]);
 
   fireEvent.click(within(screen.getByRole("alertdialog")).getByText("Delete"));
 

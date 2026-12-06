@@ -28,9 +28,9 @@ function SyncStatusLine() {
 
   return (
     <div role="status" className="mt-2 text-sm">
-      {message && <p className={error ? "text-red-600" : "opacity-70"}>{message}</p>}
+      {message && <p className={error ? "text-danger" : "text-muted"}>{message}</p>}
 
-      {clockOff && <p className="text-amber-700">{t("sync.clock_off")}</p>}
+      {clockOff && <p className="text-warn">{t("sync.clock_off")}</p>}
     </div>
   );
 }
@@ -73,29 +73,29 @@ export function SyncSection() {
 
   return (
     <section>
-      <h2 className="mb-2 mt-6 font-bold">{t("sync.title")}</h2>
+      <h2 className="mb-2 font-semibold">{t("sync.title")}</h2>
 
-      <p className="mb-3 text-sm opacity-70">{t("sync.explain")}</p>
+      <p className="mb-4 text-sm text-muted">{t("sync.explain")}</p>
 
       {account ? (
         <>
-          <p dir="auto" className="mb-2">
+          <p dir="auto" className="mb-3">
             {t("sync.signed_in_as", { name: account.name })}
           </p>
 
-          <div className="flex gap-2">
-            <button className="rounded-md bg-blue-600 px-4 py-2 text-white" onClick={syncNow}>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" onClick={syncNow}>
               {t("sync.now")}
             </button>
 
-            <button className="rounded-md border border-neutral-400 px-3 py-2" onClick={() => void disconnect()}>
+            <button className="btn btn-secondary" onClick={() => void disconnect()}>
               {t("sync.sign_out")}
             </button>
           </div>
         </>
       ) : (
         <button
-          className="rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+          className="btn btn-primary"
           disabled={busy || !configured}
           onClick={() => void connect()}
         >
@@ -103,10 +103,10 @@ export function SyncSection() {
         </button>
       )}
 
-      {!configured && <p className="mt-2 text-sm opacity-70">{t("sync.not_configured")}</p>}
+      {!configured && <p className="mt-3 text-sm text-muted">{t("sync.not_configured")}</p>}
 
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-sm text-danger">
           {error}
         </p>
       )}

@@ -9,16 +9,18 @@ import { units } from "../domain/units";
 import { useT } from "../i18n";
 import { useApp, useLoad } from "../providers/AppProvider";
 import { PREF_UNITS } from "../providers/prefs";
-import { DateField, MoneyField, type QuantityInput, QuantityField, SelectField, TextField } from "../ui/fields";
+import {
+  CheckField,
+  DateField,
+  focusFirstError,
+  MoneyField,
+  type QuantityInput,
+  QuantityField,
+  SaveBar,
+  SelectField,
+  TextField,
+} from "../ui/fields";
 import { formatDistance } from "../ui/format";
-
-const check = (label: string, checked: boolean, onChange: (v: boolean) => void) => (
-  <label className="mb-3 flex items-center gap-2">
-    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-
-    <span>{label}</span>
-  </label>
-);
 
 /** One form for every kind of entry; each asks for the odometer, which keeps "current km" fresh. */
 export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
@@ -173,6 +175,8 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
     setErrors(found);
 
     if (Object.keys(found).length > 0) {
+      focusFirstError();
+
       return;
     }
 
@@ -194,7 +198,7 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
   const amountLabel = kind === "service" ? t("log.cost") : kind === "expense" ? t("log.amount") : t("log.total_price");
 
   return (
-    <div className="p-4 pb-12">
+    <div className="px-4 pt-4">
       <DateField label={t("log.date")} value={date} onChange={setDate} />
 
       <QuantityField
@@ -207,7 +211,7 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
       />
 
       {lower && (
-        <p className="mb-3 text-sm">
+        <p role="status" className="-mt-2 mb-4 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
           {t("log.lower_km_warning", { km: formatDistance(data.currentKm ?? 0, prefs.length, language, t) })}
         </p>
       )}
@@ -225,23 +229,30 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
             }}
           />
 
-          <h2 className="mb-2 text-sm font-medium">{t("log.covers")}</h2>
+          <fieldset className="card mb-4 px-4 py-2">
+            <legend className="px-1 text-sm font-medium">{t("log.covers")}</legend>
 
-          {data.items.map((item) => (
-            <div key={item.id}>
-              {check(item.name || t(`service_type.${item.service_type}`), coveredIds.has(item.id), (on) => {
-                const next = new Set(coveredIds);
+            <div className="grid sm:grid-cols-2 sm:gap-x-4">
+              {data.items.map((item) => (
+                <CheckField
+                  key={item.id}
+                  label={item.name || t(`service_type.${item.service_type}`)}
+                  checked={coveredIds.has(item.id)}
+                  onChange={(on) => {
+                    const next = new Set(coveredIds);
 
-                if (on) {
-                  next.add(item.id);
-                } else {
-                  next.delete(item.id);
-                }
+                    if (on) {
+                      next.add(item.id);
+                    } else {
+                      next.delete(item.id);
+                    }
 
-                setCovered(next);
-              })}
+                    setCovered(next);
+                  }}
+                />
+              ))}
             </div>
-          ))}
+          </fieldset>
         </>
       )}
 
@@ -280,8 +291,11 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
         <MoneyField label={amountLabel} currency={prefs.currency} value={amount} onChange={setAmount} error={errors.amount} />
       )}
 
-      {(kind === "fuel" || kind === "charging") &&
-        check(kind === "fuel" ? t("log.full_tank") : t("log.full_charge"), full, setFull)}
+      {(kind === "fuel" || kind === "charging") && (
+        <div className="mb-4">
+          <CheckField label={kind === "fuel" ? t("log.full_tank") : t("log.full_charge")} checked={full} onChange={setFull} />
+        </div>
+      )}
 
       {kind !== "reading" && (
         <TextField
@@ -301,16 +315,17 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
         </>
       )}
 
-      {errors.form !== undefined && <p className="text-sm text-red-600">{errors.form}</p>}
+      <SaveBar>
+        {errors.form !== undefined && (
+          <p role="alert" className="mb-2 text-sm text-danger">
+            {errors.form}
+          </p>
+        )}
 
-      <button
-        type="button"
-        className="mt-4 w-full rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-        onClick={save}
-        disabled={saving}
-      >
-        {t("common.save")}
-      </button>
+        <button type="button" className="btn btn-primary w-full" onClick={save} disabled={saving}>
+          {t("common.save")}
+        </button>
+      </SaveBar>
     </div>
   );
 }

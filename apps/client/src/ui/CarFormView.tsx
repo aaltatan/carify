@@ -14,17 +14,17 @@ import type { VehicleProfile } from "../domain/schemas";
 import { useApp } from "../providers/AppProvider";
 import { PREF_UNITS } from "../providers/prefs";
 import { type CarForm, type CarFormErrors, emptyCarForm, fromCarForm, toCarForm } from "./carForm";
-import { DateField, MoneyField, NumberField, QuantityField, SelectField, TextField } from "./fields";
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <details className="my-2">
-      <summary className="cursor-pointer py-2 font-medium">{title}</summary>
-
-      {children}
-    </details>
-  );
-}
+import {
+  DateField,
+  Disclosure as Section,
+  focusFirstError,
+  MoneyField,
+  NumberField,
+  QuantityField,
+  SaveBar,
+  SelectField,
+  TextField,
+} from "./fields";
 
 type Props = { initial?: VehicleProfile; onSubmit: (profile: VehicleProfile) => Promise<void>; footer?: ReactNode };
 
@@ -57,6 +57,8 @@ export function CarFormView({ initial, onSubmit, footer }: Props) {
     if (!result.ok) {
       setErrors(result.errors);
 
+      focusFirstError();
+
       return;
     }
 
@@ -88,7 +90,7 @@ export function CarFormView({ initial, onSubmit, footer }: Props) {
   );
 
   return (
-    <div className="p-4 pb-12">
+    <div className="px-4 pt-4">
       {text("make", "car.make")}
       {text("model", "car.model")}
       {number("year", "car.year")}
@@ -170,14 +172,14 @@ export function CarFormView({ initial, onSubmit, footer }: Props) {
         {number("load_index", "car.load_index")}
         {text("speed_index", "car.speed_index")}
         <QuantityField
-          label={`${t("car.tire_pressure")} ↑`}
+          label={t("car.tire_pressure_front")}
           family="pressure"
           value={form.pressure_front}
           onChange={set("pressure_front")}
           error={err("pressure_front")}
         />
         <QuantityField
-          label={`${t("car.tire_pressure")} ↓`}
+          label={t("car.tire_pressure_rear")}
           family="pressure"
           value={form.pressure_rear}
           onChange={set("pressure_rear")}
@@ -228,15 +230,13 @@ export function CarFormView({ initial, onSubmit, footer }: Props) {
         />
       </Section>
 
-      <button
-        type="button"
-        className="mt-4 w-full rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-        onClick={save}
-        disabled={saving}
-      >
-        {t("common.save")}
-      </button>
       {footer}
+
+      <SaveBar>
+        <button type="button" className="btn btn-primary w-full" onClick={save} disabled={saving}>
+          {t("common.save")}
+        </button>
+      </SaveBar>
     </div>
   );
 }

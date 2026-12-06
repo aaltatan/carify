@@ -7,14 +7,17 @@ import { parseLocaleNumber } from "../domain/numbers";
 import { labelKey, units } from "../domain/units";
 import { useT } from "../i18n";
 import { useApp, useLoad } from "../providers/AppProvider";
-import { NumberField, SelectField, TextField } from "../ui/fields";
+import { CheckField, Disclosure, NumberField, SelectField, TextField } from "../ui/fields";
 import { formatDate, formatDistance, money } from "../ui/format";
+import { Icon } from "../ui/Icon";
 
 type IntervalText = { distance: string; months: string; soonDistance: string; soonDays: string };
 
-const card = "mt-4 rounded-lg border border-black/10 p-4";
+const card = "card mt-4 p-4";
 
-const primary = "mt-2 rounded-md bg-blue-600 px-4 py-2 text-white";
+const primary = "btn btn-primary";
+
+const CHIP = { overdue: "bg-danger-soft text-danger", soon: "bg-warn-soft text-warn" } as const;
 
 /** Distances are stored in km and edited in the user's length unit. */
 function useDistance() {
@@ -37,7 +40,7 @@ function IntervalFields({ value, onChange }: { value: IntervalText; onChange: (v
   const set = (key: keyof IntervalText) => (text: string) => onChange({ ...value, [key]: text });
 
   return (
-    <>
+    <div className="grid grid-cols-2 items-end gap-x-3">
       <NumberField label={`${t("maintenance.interval_distance")} (${unit})`} value={value.distance} onChange={set("distance")} />
 
       <NumberField label={t("maintenance.interval_months")} value={value.months} onChange={set("months")} />
@@ -45,7 +48,7 @@ function IntervalFields({ value, onChange }: { value: IntervalText; onChange: (v
       <NumberField label={`${t("maintenance.soon_distance")} (${unit})`} value={value.soonDistance} onChange={set("soonDistance")} />
 
       <NumberField label={t("maintenance.soon_days")} value={value.soonDays} onChange={set("soonDays")} />
-    </>
+    </div>
   );
 }
 
@@ -91,6 +94,9 @@ function ItemEditor({ item }: { item: DueItem }) {
 
   const [error, setError] = useState<string>();
 
+  // "Saved" stays until the next edit, so the user knows the changes went through.
+  const [saved, setSaved] = useState(false);
+
   const history = useLoad((app) => app.maintenance.historyFor(item.id), [item.id]);
 
   const save = async () => {
@@ -107,6 +113,8 @@ function ItemEditor({ item }: { item: DueItem }) {
 
       setError(undefined);
 
+      setSaved(true);
+
       await afterWrite();
     } catch {
       setError(t("maintenance.interval_required"));
@@ -114,30 +122,55 @@ function ItemEditor({ item }: { item: DueItem }) {
   };
 
   return (
-    <div className="pb-4">
-      <IntervalFields value={text} onChange={setText} />
+    <div className="pb-4 pt-1">
+      <IntervalFields
+        value={text}
+        onChange={(v) => {
+          setText(v);
 
-      <label className="mb-3 flex items-center gap-2">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          setSaved(false);
+        }}
+      />
 
-        <span>{t("maintenance.enabled")}</span>
-      </label>
+      <CheckField
+        label={t("maintenance.enabled")}
+        checked={enabled}
+        onChange={(on) => {
+          setEnabled(on);
 
-      {error !== undefined && <p className="text-sm text-red-600">{error}</p>}
+          setSaved(false);
+        }}
+      />
 
-      <button type="button" className={primary} onClick={save}>
-        {t("common.save")}
-      </button>
+      {error !== undefined && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
-      <h3 className="mt-4 text-sm font-medium">{t("maintenance.history")}</h3>
+      <div className="mt-3 flex items-center gap-3">
+        <button type="button" className={primary} onClick={save}>
+          {t("common.save")}
+        </button>
 
-      {history?.length === 0 && <p>{t("maintenance.no_history")}</p>}
+        {saved && (
+          <span role="status" className="flex items-center gap-1.5 text-sm text-ok">
+            <Icon name="check" className="size-4" />
+
+            {t("common.saved")}
+          </span>
+        )}
+      </div>
+
+      <h3 className="mt-5 text-sm font-medium text-muted">{t("maintenance.history")}</h3>
+
+      {history?.length === 0 && <p className="py-1 text-muted">{t("maintenance.no_history")}</p>}
 
       {history?.map((h) => (
         <div key={h.id} className="py-1">
           <div>{formatDate(h.date, language)}</div>
 
-          <div className="text-sm opacity-70">
+          <div className="num text-sm text-muted">
             {[
               h.km === null ? null : formatDistance(h.km, prefs.length, language, t),
               h.cost_minor === null ? null : money(h.cost_minor, prefs.currency, language),
@@ -196,9 +229,7 @@ function AddItem({ carId }: { carId: string }) {
   };
 
   return (
-    <section className={card}>
-      <h2 className="mb-2 font-medium">{t("maintenance.add_item")}</h2>
-
+    <Disclosure title={t("maintenance.add_item")}>
       <SelectField
         label={t("log.service_type")}
         value={type}
@@ -210,12 +241,16 @@ function AddItem({ carId }: { carId: string }) {
 
       <IntervalFields value={text} onChange={setText} />
 
-      {error !== undefined && <p className="text-sm text-red-600">{error}</p>}
+      {error !== undefined && (
+        <p role="alert" className="mb-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
-      <button type="button" className={primary} onClick={add}>
+      <button type="button" className={`${primary} mb-3`} onClick={add}>
         {t("common.add")}
       </button>
-    </section>
+    </Disclosure>
   );
 }
 
@@ -243,11 +278,15 @@ function AddPresets({ carId }: { carId: string }) {
 
   return (
     <section className={card}>
-      <p className="text-sm opacity-70">{t("maintenance.add_presets_hint")}</p>
+      <p className="text-sm text-muted">{t("maintenance.add_presets_hint")}</p>
 
-      {message !== undefined && <p className="mt-2 text-sm">{message}</p>}
+      {message !== undefined && (
+        <p role="status" className="mt-2 text-sm">
+          {message}
+        </p>
+      )}
 
-      <button type="button" className={primary} onClick={add}>
+      <button type="button" className="btn btn-secondary mt-3" onClick={add}>
         {t("maintenance.add_presets")}
       </button>
     </section>
@@ -289,33 +328,43 @@ export function Maintenance({ carId }: { carId: string }) {
       .filter(Boolean)
       .join(" / ");
 
+  const next = (item: DueItem) =>
+    [
+      item.dueKm === null ? null : t("maintenance.due_at_km", { km: formatDistance(item.dueKm, prefs.length, language, t) }),
+      item.dueDate === null ? null : t("maintenance.due_on", { date: formatDate(item.dueDate, language) }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
   return (
     <div className="p-4 pb-12">
-      {items.map((item) => (
-        <div key={item.id} className="border-b border-black/10">
-          <button
-            className="flex w-full items-center justify-between py-2 text-start"
-            aria-expanded={open === item.id}
-            onClick={() => setOpen(open === item.id ? null : item.id)}
-          >
-            <span>
-              <span className="block">{item.name || t(`service_type.${item.service_type}`)}</span>
+      <ul className="card divide-y divide-line">
+        {items.map((item) => (
+          <li key={item.id} className="px-4">
+            <button
+              className="flex w-full cursor-pointer items-center gap-3 py-3 text-start"
+              aria-expanded={open === item.id}
+              onClick={() => setOpen(open === item.id ? null : item.id)}
+            >
+              <span className="min-w-0 flex-1">
+                <span className={`block ${item.enabled ? "" : "text-muted"}`}>{item.name || t(`service_type.${item.service_type}`)}</span>
 
-              <span className="block text-sm opacity-70">{every(item)}</span>
-            </span>
+                <span className="num block text-sm text-muted">
+                  {item.enabled ? every(item) : t("maintenance.off")}
+                </span>
 
-            {item.enabled && (
-              <span
-                className={`rounded-full px-3 py-1 text-sm ${item.status === "overdue" ? "bg-red-100" : item.status === "soon" ? "bg-yellow-100" : "bg-black/5"}`}
-              >
-                {t(`status.${item.status}`)}
+                {item.enabled && next(item) !== "" && <span className="num block text-sm text-muted">{next(item)}</span>}
               </span>
-            )}
-          </button>
 
-          {open === item.id && <ItemEditor item={item} />}
-        </div>
-      ))}
+              {item.enabled && item.status !== "ok" && <span className={`chip ${CHIP[item.status]}`}>{t(`status.${item.status}`)}</span>}
+
+              <Icon name="down" className={`size-5 text-muted transition-transform ${open === item.id ? "rotate-180" : ""}`} />
+            </button>
+
+            {open === item.id && <ItemEditor item={item} />}
+          </li>
+        ))}
+      </ul>
 
       <AddPresets carId={carId} />
 

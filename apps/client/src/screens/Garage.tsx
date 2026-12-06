@@ -5,6 +5,7 @@ import { useT } from "../i18n";
 import { useNav } from "../app/nav";
 import { useApp, useLoad } from "../providers/AppProvider";
 import { formatDistance } from "../ui/format";
+import { Icon } from "../ui/Icon";
 
 export function Garage() {
   const { t, language } = useT();
@@ -34,65 +35,90 @@ export function Garage() {
     return null;
   }
 
+  const addCar = (
+    <button className={`btn ${garage.length === 0 ? "btn-primary" : "btn-secondary"}`} onClick={() => push({ name: "newCar" })}>
+      <Icon name="plus" />
+
+      {t("garage.add_car")}
+    </button>
+  );
+
   return (
     <div className="p-4">
       {garage.length === 0 ? (
-        <p className="p-6 text-center">{t("garage.empty")}</p>
+        <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft text-accent">
+            <Icon name="car" className="size-8" />
+          </span>
+
+          <p className="max-w-xs text-muted">{t("garage.empty")}</p>
+
+          {addCar}
+        </div>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {garage.map((car) => (
-            <li key={car.id}>
-              <button
-                className="w-full rounded-lg border border-black/10 p-4 text-start hover:bg-black/5"
-                onClick={() => push({ name: "car", carId: car.id })}
-              >
-                <span className="block font-medium">{car.name}</span>
+        <>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {garage.map((car) => (
+              <li key={car.id}>
+                <button
+                  className="card flex w-full cursor-pointer items-center gap-3 p-4 text-start transition-colors hover:border-field"
+                  onClick={() => push({ name: "car", carId: car.id })}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{car.name}</span>
 
-                <span className="block text-sm opacity-70">
-                  {car.km === null ? t("home.no_km") : formatDistance(car.km, prefs.length, language, t)}
-                </span>
+                    <span className="num block text-sm text-muted">
+                      {car.km === null ? t("home.no_km") : formatDistance(car.km, prefs.length, language, t)}
+                    </span>
 
-                <span className="mt-2 inline-block rounded-full bg-black/5 px-3 py-1 text-sm">
-                  {car.due > 0 ? t("garage.due_count", { count: car.due }) : t("garage.all_good")}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                    <span className={`chip mt-3 ${car.due > 0 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok"}`}>
+                      {car.due > 0 ? t("garage.due_count", { count: car.due }) : t("garage.all_good")}
+                    </span>
+                  </span>
+
+                  <Icon name="next" className="size-5 text-muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-4">{addCar}</div>
+        </>
       )}
 
       {archived.length > 0 && (
-        <div className="mt-6">
-          <button className="py-2 text-blue-600" onClick={() => setShowArchived(!showArchived)}>
-            {t("garage.archived")}
+        <div className="mt-8">
+          <button
+            className="btn btn-quiet -ms-3"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived(!showArchived)}
+          >
+            {t("garage.archived")} ({archived.length})
+            <Icon name="down" className={`size-4 transition-transform ${showArchived ? "rotate-180" : ""}`} />
           </button>
 
-          {showArchived &&
-            archived.map((car) => (
-              <div key={car.id} className="flex items-center justify-between py-2">
-                <span>{carName(car.profile)}</span>
+          {showArchived && (
+            <ul className="card mt-2 divide-y divide-line">
+              {archived.map((car) => (
+                <li key={car.id} className="flex items-center justify-between gap-3 py-1 ps-4 pe-1">
+                  <span className="truncate text-muted">{carName(car.profile)}</span>
 
-                <button
-                  className="px-2 text-blue-600"
-                  onClick={async () => {
-                    await cars.unarchive(car.id);
+                  <button
+                    className="btn btn-quiet"
+                    onClick={async () => {
+                      await cars.unarchive(car.id);
 
-                    await afterWrite();
-                  }}
-                >
-                  {t("garage.restore")}
-                </button>
-              </div>
-            ))}
+                      await afterWrite();
+                    }}
+                  >
+                    {t("garage.restore")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
-
-      <button
-        className="mt-6 rounded-full bg-blue-600 px-5 py-3 text-white"
-        onClick={() => push({ name: "newCar" })}
-      >
-        {t("garage.add_car")}
-      </button>
     </div>
   );
 }

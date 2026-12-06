@@ -10,7 +10,9 @@
     "invalid": "Not valid",
     "none": "None",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "clear": "Clear",
+    "saved": "Saved"
   },
   "app": {
     "open_failed": "Carify could not open its database."
@@ -58,7 +60,6 @@
     "rim": "Rim diameter",
     "load_index": "Load index",
     "speed_index": "Speed rating",
-    "tire_pressure": "Tire pressure",
     "insurance_company": "Insurance company",
     "policy_number": "Policy number",
     "insurance_expiry": "Insurance expires",
@@ -69,7 +70,9 @@
     "odometer_at_purchase": "Odometer at purchase",
     "purchase_status": "Bought as",
     "archive": "Archive car",
-    "archive_confirm": "Archive this car? Its history is kept, and you can restore it from the garage."
+    "archive_confirm": "Archive this car? Its history is kept, and you can restore it from the garage.",
+    "tire_pressure_front": "Tire pressure, front",
+    "tire_pressure_rear": "Tire pressure, rear"
   },
   "home": {
     "current_km": "Current reading",
@@ -105,7 +108,8 @@
     "add_presets": "Add recommended items",
     "add_presets_hint": "Adds the standard maintenance items this car doesn't have yet. Turn off any item your car doesn't need.",
     "presets_added": "Added {{count}} items",
-    "presets_none": "This car already has every recommended item"
+    "presets_none": "This car already has every recommended item",
+    "off": "Not tracked"
   },
   "log": {
     "service_title": "Log service",

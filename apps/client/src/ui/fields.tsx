@@ -1,10 +1,13 @@
+import { type ReactNode, useId } from "react";
 import { useT } from "../i18n";
 import { type FamilyId, labelKey, units } from "../domain/units";
+import { Icon } from "./Icon";
 
 type Base = { label: string; error?: string };
 
-const box =
-  "w-full rounded-md border border-neutral-400 bg-transparent px-3 py-2 text-start aria-[invalid=true]:border-red-600";
+const labelText = "mb-1.5 block text-sm font-medium";
+
+const errorText = "mt-1 block text-sm text-danger";
 
 export function TextField({
   label,
@@ -24,11 +27,11 @@ export function TextField({
   const Control = multiline ? "textarea" : "input";
 
   return (
-    <label className="mb-3 block">
-      <span className="mb-1 block text-sm">{label}</span>
+    <label className="mb-4 block">
+      <span className={labelText}>{label}</span>
 
       <Control
-        className={box}
+        className={`field ${multiline ? "min-h-24 py-2" : ""} ${numeric ? "num" : ""}`}
         dir="auto"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -37,7 +40,7 @@ export function TextField({
         disabled={disabled}
       />
 
-      {error !== undefined && <span className="block text-sm text-red-600">{error}</span>}
+      {error !== undefined && <span className={errorText}>{error}</span>}
     </label>
   );
 }
@@ -68,10 +71,10 @@ export function SelectField<V extends string>({
   onChange: (v: V) => void;
 }) {
   return (
-    <label className="mb-3 block">
-      <span className="mb-1 block text-sm">{label}</span>
+    <label className="mb-4 block">
+      <span className={labelText}>{label}</span>
 
-      <select className={box} dir="auto" value={value} onChange={(e) => onChange(e.target.value as V)}>
+      <select className="field" dir="auto" value={value} onChange={(e) => onChange(e.target.value as V)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -85,7 +88,7 @@ export function SelectField<V extends string>({
 /** A number typed with its unit. */
 export type QuantityInput = { text: string; unit: string };
 
-/** A number plus a unit picker limited to the family's units from the units registry. */
+/** A number plus a unit picker limited to the family's units from the units registry; one unit shows as text. */
 export function QuantityField({
   label,
   family,
@@ -101,22 +104,48 @@ export function QuantityField({
 }) {
   const { t } = useT();
 
+  const id = useId();
+
   const options = (unitsShown ?? units.family(family).units)
     .filter((u) => units.has(family, u))
     .map((u) => ({ value: u, label: t(labelKey(family, u)) }));
 
   return (
-    <div className="flex items-start gap-2">
-      <div className="grow">
-        <NumberField label={label} value={value.text} onChange={(text) => onChange({ ...value, text })} error={error} />
+    <div className="mb-4">
+      <label htmlFor={id} className={labelText}>
+        {label}
+      </label>
+
+      <div className="flex gap-2">
+        <input
+          id={id}
+          className="field num min-w-0 flex-1"
+          dir="auto"
+          value={value.text}
+          onChange={(e) => onChange({ ...value, text: e.target.value })}
+          inputMode="decimal"
+          aria-invalid={error !== undefined}
+        />
+
+        {options.length > 1 ? (
+          <select
+            className="field w-auto min-w-20"
+            aria-label={`${label}: ${t("settings.units")}`}
+            value={value.unit}
+            onChange={(e) => onChange({ ...value, unit: e.target.value })}
+          >
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="flex min-w-12 items-center text-muted">{options[0]?.label}</span>
+        )}
       </div>
 
-      <SelectField
-        label={t("settings.units")}
-        value={value.unit}
-        options={options}
-        onChange={(unit) => onChange({ ...value, unit })}
-      />
+      {error !== undefined && <span className={errorText}>{error}</span>}
     </div>
   );
 }
@@ -134,19 +163,68 @@ export function DateField({
 }) {
   const { t } = useT();
 
-  return (
-    <div className="mb-3 flex items-end gap-2">
-      <label className="grow">
-        <span className="mb-1 block text-sm">{label}</span>
+  const id = useId();
 
-        <input type="date" className={box} dir="auto" value={value} onChange={(e) => onChange(e.target.value)} />
+  return (
+    <div className="mb-4">
+      <label htmlFor={id} className={labelText}>
+        {label}
       </label>
 
-      {optional && value !== "" && (
-        <button type="button" className="px-3 py-2" onClick={() => onChange("")}>
-          {t("common.delete")}
-        </button>
-      )}
+      <div className="flex gap-2">
+        <input id={id} type="date" className="field num min-w-0 flex-1" value={value} onChange={(e) => onChange(e.target.value)} />
+
+        {optional && value !== "" && (
+          <button type="button" className="icon-btn" aria-label={`${label}: ${t("common.clear")}`} onClick={() => onChange("")}>
+            <Icon name="close" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <input type="checkbox" className="size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+
+      <span>{label}</span>
+    </label>
+  );
+}
+
+/** A titled group that opens in place; closed until the user (or a validation error) opens it. */
+export function Disclosure({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
+  return (
+    <details className="group card my-3" open={open}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-medium [&::-webkit-details-marker]:hidden">
+        {title}
+
+        <Icon name="down" className="size-5 text-muted transition-transform group-open:rotate-180" />
+      </summary>
+
+      <div className="px-4 pb-1">{children}</div>
+    </details>
+  );
+}
+
+/** After a failed save: opens the group holding the first invalid field and moves focus there. */
+export function focusFirstError() {
+  requestAnimationFrame(() => {
+    const field = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+
+    field?.closest("details")?.setAttribute("open", "");
+
+    field?.focus();
+  });
+}
+
+/** The form's main action, kept in reach at the bottom of the screen while the form scrolls. */
+export function SaveBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 -mx-4 mt-4 border-t border-line bg-canvas px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {children}
     </div>
   );
 }

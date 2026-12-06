@@ -3,7 +3,7 @@ import { useApp } from "../providers/AppProvider";
 import { CarFormView } from "../ui/CarFormView";
 
 export function NewCar() {
-  const reset = useNav((s) => s.reset);
+  const { reset, push } = useNav();
 
   const { cars, prefs, afterWrite } = useApp();
 
@@ -14,7 +14,10 @@ export function NewCar() {
 
         await afterWrite();
 
-        reset({ name: "car", carId: car.id });
+        // The new car opens above the garage, so Back (and Android's back button) leads there.
+        reset({ name: "garage" });
+
+        push({ name: "car", carId: car.id });
       }}
     />
   );
