@@ -211,18 +211,10 @@ pnpm tauri android dev
 
 ## PENDING-OWNER (not done yet)
 
-These need your upload key, which doesn't exist yet. (Unsigned release outputs and the debug APK were built successfully without it, but phones refuse unsigned files.)
+The upload key (`%USERPROFILE%\carify-upload.jks`) exists, its SHA-1 is registered as the
+"Carify Android" client, and the signed APK of 0.1.0 is on the releases page. Left to do:
 
-1. Create the key and `keystore.properties` (Part B).
-2. Build the signed outputs:
-
-```powershell
-pnpm tauri android build --apk --target aarch64
-pnpm tauri android build --aab --target aarch64
-```
-
-3. Install the signed APK on the phone (Part D) and run the device checks above.
-4. Register the SHA-1 and rebuild (Part E), then check sign-in.
+1. Install that APK on the phone (Part D) and run the device checks above, sign-in included.
 
 ## Troubleshooting
 

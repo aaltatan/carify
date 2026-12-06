@@ -4,7 +4,7 @@ What changed in each version of Carify. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - not released yet
+## [0.1.0] - 2026-12-06
 
 The first release. Carify was rewritten with Tauri 2 for Windows and Android; it replaces the
 Expo / React Native app kept at the Git tag `v1-expo`

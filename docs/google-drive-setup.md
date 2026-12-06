@@ -61,7 +61,8 @@ Takes about 15 minutes.
 3. **Show advanced settings** → tick **Enable custom URI scheme** → **Yes** → **Create**.
    (After signing in, the browser sends the phone back to the app through
    `com.carify.app:/oauth2redirect`. Google switches this off by default for new Android
-   clients and prefers its own Android library; Carify uses the browser instead.)
+   clients and prefers its own Android library; Carify uses the browser instead.) Since
+   December 2026 the console may not show this option at all; then just click **Create**.
 4. Copy this client's **Client ID**.
 
 ## 5. Put them in the app

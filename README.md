@@ -26,6 +26,7 @@ Download the Windows installer or the Android APK from the
 ## Before first use (owner's to-do list)
 
 Some steps need your Google account, your phone or your signature, so they can't be done in the code.
+Steps 1 to 3 were done for 0.1.0 (Google Cloud project `carify-516917`); 4 and 5 are still open.
 
 1. **Create the Google Cloud project and the `.env` file.** Follow
    [docs/google-drive-setup.md](docs/google-drive-setup.md), then copy
