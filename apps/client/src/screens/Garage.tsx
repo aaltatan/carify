@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { carName } from "../data/repositories/cars";
 import { today } from "../domain/dates";
+import { isDue } from "../domain/maintenance/due";
 import { useT } from "../i18n";
 import { useNav } from "../app/nav";
 import { useApp, useLoad } from "../providers/AppProvider";
@@ -22,7 +23,7 @@ export function Garage() {
         id: car.id,
         name: carName(car.profile),
         km: await app.records.currentKm(car.id),
-        due: (await app.maintenance.dueList(car.id, today())).filter((item) => item.status !== "ok").length,
+        due: (await app.maintenance.dueList(car.id, today())).filter((item) => isDue(item.status)).length,
       })),
     ),
   );

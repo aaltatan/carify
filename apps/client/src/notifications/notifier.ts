@@ -79,6 +79,11 @@ async function collect(db: Db, day: string): Promise<{ dues: Due[]; docs: DocDue
     const name = carName(car.profile);
 
     for (const item of await maintenance.dueList(car.id, day)) {
+      // Unknown history (a used car's unlogged item) has no due point to notify about.
+      if (item.status === "unknown") {
+        continue;
+      }
+
       dues.push({
         id: item.id,
         item: item.name || i18n.t(`service_type.${item.service_type}`),

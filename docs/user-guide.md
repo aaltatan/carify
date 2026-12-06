@@ -21,6 +21,16 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   **due** at whichever comes first. Edit, disable or add items in the car's maintenance schedule.
   **Add recommended items** adds the presets a car doesn't have yet, for cars made before new
   presets arrived. Update the app on all your devices before you log the new service types.
+- **A car bought used:** set **Bought as** to **Used** in the car's purchase info (with the
+  purchase date and the odometer at purchase). Carify can't know what the previous owner did, so
+  every schedule item shows **Unknown** instead of a due point, and sends no notification, until
+  a service is logged for it. Right after you add the car, the **Service at purchase** form opens
+  with the purchase date and odometer filled in: tick what the purchase service covered
+  (**Select all** ticks everything), or go back to skip. The same form is behind the **Service at
+  purchase** button on the maintenance screen while any item is still unknown. If you know of an
+  older service (say the seller changed the timing belt at 80,000 km), use **Log service** with
+  that date and odometer and the item counts from there. Without purchase info, or when bought
+  new, items count from the purchase or from the day they were added, as before.
 - **Logging:** **Log service** (pick which schedule items it covers, and the next due point
   restarts from that day and odometer), **Log fuel**, **Log charging**, **Log expense**
   (insurance, tax, parking, tolls and so on) or **Update km**. A car's home only offers what its

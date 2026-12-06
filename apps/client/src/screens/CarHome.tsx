@@ -2,6 +2,7 @@ import { fuelOf } from "../data/repositories/cars";
 import { today } from "../domain/dates";
 import type { RecordKind } from "../data/repositories/records";
 import type { FuelType } from "../domain/enums";
+import { isDue } from "../domain/maintenance/due";
 import { toSpends, totalsByMonth } from "../domain/reports";
 import { useT } from "../i18n";
 import { useNav } from "../app/nav";
@@ -31,10 +32,13 @@ export function CarHome({ carId }: { carId: string }) {
     async (app) => {
       const now = today();
 
+      const items = await app.maintenance.dueList(carId, now);
+
       return {
         car: await app.cars.get(carId),
         km: await app.records.currentKm(carId),
-        due: (await app.maintenance.dueList(carId, now)).filter((item) => item.status !== "ok"),
+        due: items.filter((item) => isDue(item.status)),
+        unknown: items.filter((item) => item.status === "unknown").length,
         month: totalsByMonth(toSpends(await app.records.list(carId)), Number(now.slice(0, 4)))[Number(now.slice(5, 7)) - 1],
       };
     },
@@ -128,6 +132,12 @@ export function CarHome({ carId }: { carId: string }) {
               </li>
             ))}
           </ul>
+        )}
+
+        {data.unknown > 0 && (
+          <button className="btn btn-quiet -ms-2 mt-1 text-muted" onClick={() => go("maintenance")}>
+            {t("home.unknown_count", { count: data.unknown })}
+          </button>
         )}
       </section>
 

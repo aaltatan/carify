@@ -104,6 +104,16 @@ test('anchor falls back to the purchase', () => {
   });
 });
 
+test('a used car has no anchor until a service is logged', () => {
+  const purchase = { date: '2020-01-01', km: 100000 };
+
+  expect(anchorFor(null, purchase, { date: '2021-01-01', km: 100500 }, '2026-01-01', true)).toBeNull();
+
+  const last = { date: '2019-05-01', km: 80000 };
+
+  expect(anchorFor(last, purchase, null, '2026-01-01', true)).toEqual(last);
+});
+
 test('anchor falls back to the first reading and item creation', () => {
   expect(anchorFor(null, null, { date: '2021-01-01', km: 100 }, '2026-01-01')).toEqual({ date: '2026-01-01', km: 100 });
 

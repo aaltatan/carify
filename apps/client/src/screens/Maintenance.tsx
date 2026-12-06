@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { atPurchase, useNav } from "../app/nav";
 import { fuelOf } from "../data/repositories/cars";
 import type { DueItem } from "../data/repositories/maintenance";
 import { today } from "../domain/dates";
@@ -17,7 +18,7 @@ const card = "card mt-4 p-4";
 
 const primary = "btn btn-primary";
 
-const CHIP = { overdue: "bg-danger-soft text-danger", soon: "bg-warn-soft text-warn" } as const;
+const CHIP = { overdue: "bg-danger-soft text-danger", soon: "bg-warn-soft text-warn", unknown: "bg-sunken text-muted" } as const;
 
 /** Distances are stored in km and edited in the user's length unit. */
 function useDistance() {
@@ -293,6 +294,31 @@ function AddPresets({ carId }: { carId: string }) {
   );
 }
 
+/** Shown while a used car has items with unknown history: explains them and opens the purchase service form. */
+function UnknownHistory({ carId }: { carId: string }) {
+  const { t } = useT();
+
+  const push = useNav((s) => s.push);
+
+  const { cars } = useApp();
+
+  const open = async () => {
+    const purchase = (await cars.get(carId))?.profile.purchase_info;
+
+    push({ name: "log", carId, kind: "service", atPurchase: purchase && atPurchase(purchase) });
+  };
+
+  return (
+    <section className="card mb-4 p-4">
+      <p className="text-sm text-muted">{t("maintenance.unknown_hint")}</p>
+
+      <button type="button" className="btn btn-secondary mt-3" onClick={open}>
+        {t("maintenance.purchase_service")}
+      </button>
+    </section>
+  );
+}
+
 export function Maintenance({ carId }: { carId: string }) {
   const { t, language } = useT();
 
@@ -338,6 +364,8 @@ export function Maintenance({ carId }: { carId: string }) {
 
   return (
     <div className="p-4 pb-12">
+      {items.some((item) => item.status === "unknown") && <UnknownHistory carId={carId} />}
+
       <ul className="card divide-y divide-line">
         {items.map((item) => (
           <li key={item.id} className="px-4">

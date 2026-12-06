@@ -88,9 +88,12 @@
     "maintenance": "Schedule",
     "reports": "Reports",
     "profile": "Profile",
-    "history": "History"
+    "history": "History",
+    "unknown_count": "Unknown history: {{count}} items"
   },
   "maintenance": {
+    "unknown_hint": "This car was bought used, so Carify doesn't know when the items marked Unknown were last done. Log what was serviced at purchase, or log an older service with its date and odometer.",
+    "purchase_service": "Service at purchase",
     "title": "Maintenance schedule",
     "interval_months": "Every (months)",
     "soon_days": "Warn before (days)",
@@ -126,6 +129,9 @@
     "description": "Description",
     "notes": "Notes",
     "covers": "This service covers",
+    "select_all": "Select all",
+    "select_none": "Clear all",
+    "purchase_hint": "Tick what was serviced when you bought the car. Go back to skip.",
     "volume": "Volume",
     "total_price": "Total price",
     "station": "Station",
@@ -181,7 +187,8 @@
   "status": {
     "ok": "OK",
     "soon": "Due soon",
-    "overdue": "Overdue"
+    "overdue": "Overdue",
+    "unknown": "Unknown"
   },
   "language": {
     "en": "English",

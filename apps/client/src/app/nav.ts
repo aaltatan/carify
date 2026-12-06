@@ -1,12 +1,19 @@
 import { create } from "zustand";
 import type { RecordKind } from "../data/repositories/records";
+import type { PurchaseInfo } from "../domain/schemas/other";
+import type { Quantity } from "../domain/units";
 
 export type Screen =
   | { name: "garage" }
   | { name: "newCar" }
   | { name: "settings" }
   | { name: "car" | "profile" | "history" | "maintenance" | "reports"; carId: string }
-  | { name: "log"; carId: string; kind: RecordKind; recordId?: string };
+  | { name: "log"; carId: string; kind: RecordKind; recordId?: string; atPurchase?: LogPrefill };
+
+/** Opens the service form as "what was serviced at purchase", starting from the purchase date and odometer. */
+export type LogPrefill = { date: string; odometer?: Quantity };
+
+export const atPurchase = (purchase: PurchaseInfo): LogPrefill => ({ date: purchase.date, odometer: purchase.odometer_at_purchase });
 
 type Nav = {
   stack: Screen[];

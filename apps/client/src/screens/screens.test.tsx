@@ -4,11 +4,14 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { Shell } from "../app/Shell";
 import { useNav } from "../app/nav";
 import { CarRepository } from "../data/repositories/cars";
+import { MaintenanceRepository } from "../data/repositories/maintenance";
 import { RecordRepository } from "../data/repositories/records";
 import { today } from "../domain/dates";
 import { renderWithApp, testDb } from "../test/render";
 import { CarHome } from "./CarHome";
 import { Garage } from "./Garage";
+import { Log } from "./Log";
+import { Maintenance } from "./Maintenance";
 import { NewCar } from "./NewCar";
 import { Profile } from "./Profile";
 
@@ -79,6 +82,40 @@ test("adding a car lists it in the garage", async () => {
   await renderWithApp(<Garage />, db);
 
   expect(await screen.findByText("Kia Rio")).toBeTruthy();
+});
+
+test("a used car's unknown items lead to the purchase service, which anchors what it covers", async () => {
+  const db = await testDb();
+
+  const bought = { date: "2026-01-01", price_minor: 0, status: "used", odometer_at_purchase: { value: 100000, unit: "km" } };
+
+  const car = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2015, purchase_info: bought });
+
+  await renderWithApp(<Maintenance carId={car.id} />, db);
+
+  expect((await screen.findAllByText("Unknown")).length).toBe(22);
+
+  fireEvent.click(screen.getByText("Service at purchase"));
+
+  const prefill = { date: "2026-01-01", odometer: { value: 100000, unit: "km" } };
+
+  await waitFor(() => expect(top()).toEqual({ name: "log", carId: car.id, kind: "service", atPurchase: prefill }));
+
+  cleanup();
+
+  await renderWithApp(<Log carId={car.id} kind="service" atPurchase={prefill} />, db);
+
+  fireEvent.click(await screen.findByText("Select all"));
+
+  fireEvent.click(screen.getByText("Save"));
+
+  await waitFor(async () => {
+    const due = await new MaintenanceRepository(db).dueList(car.id, "2026-01-02");
+
+    expect(due.find((i) => i.service_type === "oil_change")).toMatchObject({ status: "ok", dueKm: 110000 });
+
+    expect(due.some((i) => i.status === "unknown")).toBe(false);
+  });
 });
 
 test("car home shows the reading, what is due and this month spending", async () => {

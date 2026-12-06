@@ -142,12 +142,21 @@ export class MaintenanceRepository {
     const result: DueItem[] = [];
 
     for (const item of items) {
-      const anchor = anchorFor(await this.lastServiceFor(item.id), purchase, firstReading, localDate(new Date(item.created_at)));
+      const anchor = anchorFor(
+        await this.lastServiceFor(item.id),
+        purchase,
+        firstReading,
+        localDate(new Date(item.created_at)),
+        purchase?.used,
+      );
 
-      result.push({ ...item, ...computeDue(item, anchor, currentKm?.km ?? null, today) });
+      const due: DueResult =
+        anchor === null ? { status: 'unknown', dueKm: null, dueDate: null } : computeDue(item, anchor, currentKm?.km ?? null, today);
+
+      result.push({ ...item, ...due });
     }
 
-    const rank = { overdue: 0, soon: 1, ok: 2 };
+    const rank = { overdue: 0, soon: 1, unknown: 2, ok: 3 };
 
     return result.sort((a, b) => rank[a.status] - rank[b.status]);
   }
@@ -220,7 +229,7 @@ export class MaintenanceRepository {
     return row === null ? null : { date: row.date, km: toKm(row) };
   }
 
-  private async purchaseAnchor(carId: string): Promise<Anchor | null> {
+  private async purchaseAnchor(carId: string): Promise<(Anchor & { used: boolean }) | null> {
     const row = await this.db.getFirstAsync<{ profile_json: string }>('SELECT profile_json FROM cars WHERE id = ?', [carId]);
 
     const purchase = row === null ? undefined : vehicleProfileSchema.parse(JSON.parse(row.profile_json)).purchase_info;
@@ -233,6 +242,6 @@ export class MaintenanceRepository {
 
     const km = odometer === undefined ? null : units.convert(odometer.value, 'length', odometer.unit, 'km');
 
-    return { date: purchase.date, km };
+    return { date: purchase.date, km, used: purchase.status === 'used' };
   }
 }

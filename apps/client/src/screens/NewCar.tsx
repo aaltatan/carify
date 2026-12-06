@@ -1,4 +1,4 @@
-import { useNav } from "../app/nav";
+import { atPurchase, useNav } from "../app/nav";
 import { useApp } from "../providers/AppProvider";
 import { CarFormView } from "../ui/CarFormView";
 
@@ -18,6 +18,13 @@ export function NewCar() {
         reset({ name: "garage" });
 
         push({ name: "car", carId: car.id });
+
+        const purchase = car.profile.purchase_info;
+
+        // A used car's history is unknown: ask right away what was serviced at purchase (Back skips).
+        if (purchase?.status === "used") {
+          push({ name: "log", carId: car.id, kind: "service", atPurchase: atPurchase(purchase) });
+        }
       }}
     />
   );

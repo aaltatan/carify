@@ -28,16 +28,21 @@ export const maintenanceItemSchema = z
 
 export type MaintenanceItem = z.infer<typeof maintenanceItemSchema>;
 
-export type DueStatus = 'ok' | 'soon' | 'overdue';
+/** 'unknown': a used car's item with no logged service, so there is nothing to count from. */
+export type DueStatus = 'ok' | 'soon' | 'overdue' | 'unknown';
+
+type KnownStatus = Exclude<DueStatus, 'unknown'>;
+
+export const isDue = (status: DueStatus): status is 'soon' | 'overdue' => status === 'soon' || status === 'overdue';
 
 /** Where an item's interval counts from: a date and the km reading then, if known. */
 export type Anchor = { date: string; km: number | null };
 
 export type DueResult = { status: DueStatus; dueKm: number | null; dueDate: string | null };
 
-const RANK: Record<DueStatus, number> = { ok: 0, soon: 1, overdue: 2 };
+const RANK: Record<KnownStatus, number> = { ok: 0, soon: 1, overdue: 2 };
 
-const worse = (a: DueStatus, b: DueStatus) => (RANK[a] >= RANK[b] ? a : b);
+const worse = (a: KnownStatus, b: KnownStatus) => (RANK[a] >= RANK[b] ? a : b);
 
 /** Due when either limit is reached; 'soon' within soon_km or soon_days of it. */
 export function computeDue(
@@ -50,7 +55,7 @@ export function computeDue(
 
   const dueDate = item.interval_months !== null ? addMonths(anchor.date, item.interval_months) : null;
 
-  let status: DueStatus = 'ok';
+  let status: KnownStatus = 'ok';
 
   if (dueKm !== null && currentKm !== null) {
     const left = dueKm - currentKm;
@@ -69,16 +74,22 @@ export function computeDue(
 
 /**
  * The last service; else the purchase (its date, its km or the first reading's); else the
- * day the item was created with the first reading's km.
+ * day the item was created with the first reading's km. A car bought used has an unknown
+ * history, so without a logged service there is no anchor (null).
  */
 export function anchorFor(
   lastService: Anchor | null,
   purchase: Anchor | null,
   firstReading: Anchor | null,
   itemCreatedDate: string,
-): Anchor {
+  used = false,
+): Anchor | null {
   if (lastService !== null) {
     return lastService;
+  }
+
+  if (used) {
+    return null;
   }
 
   if (purchase !== null) {

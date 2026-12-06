@@ -1,5 +1,5 @@
 import { addDays } from '../domain/dates';
-import type { DueResult } from '../domain/maintenance/due';
+import { type DueResult, isDue } from '../domain/maintenance/due';
 
 export const NOTIFY_TIME = 'T09:00';
 
@@ -62,7 +62,7 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
   };
 
   for (const due of dues) {
-    if (due.status !== 'ok') {
+    if (isDue(due.status)) {
       showNow(notice(due, due.status));
     }
 

@@ -44,5 +44,5 @@ export const SCREENS: Record<Screen["name"], ComponentType<{ screen: Screen }>> 
   history: ({ screen }) => <History carId={carOf(screen)} />,
   maintenance: ({ screen }) => <Maintenance carId={carOf(screen)} />,
   reports: ({ screen }) => <Reports carId={carOf(screen)} />,
-  log: ({ screen }) => (screen.name === "log" ? <Log key={screen.kind} carId={screen.carId} kind={screen.kind} /> : null),
+  log: ({ screen }) => (screen.name === "log" ? <Log key={screen.kind} carId={screen.carId} kind={screen.kind} atPurchase={screen.atPurchase} /> : null),
 };

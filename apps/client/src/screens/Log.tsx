@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNav } from "../app/nav";
+import { type LogPrefill, useNav } from "../app/nav";
 import type { RecordKind } from "../data/repositories/records";
 import { today } from "../domain/dates";
 import { EXPENSE_CATEGORIES, type ExpenseCategory, SERVICE_TYPES, type ServiceType } from "../domain/enums";
@@ -23,7 +23,7 @@ import {
 import { formatDistance } from "../ui/format";
 
 /** One form for every kind of entry; each asks for the odometer, which keeps "current km" fresh. */
-export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
+export function Log({ carId, kind, atPurchase }: { carId: string; kind: RecordKind; atPurchase?: LogPrefill }) {
   const { t, language } = useT();
 
   const back = useNav((s) => s.back);
@@ -35,13 +35,18 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
     [carId],
   );
 
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(atPurchase?.date ?? today());
 
-  const [odometer, setOdometer] = useState<QuantityInput>({ text: "", unit: prefs.length });
+  const [odometer, setOdometer] = useState<QuantityInput>(
+    atPurchase?.odometer
+      ? { text: String(atPurchase.odometer.value), unit: atPurchase.odometer.unit }
+      : { text: "", unit: prefs.length },
+  );
 
-  const [serviceType, setServiceType] = useState<ServiceType>("oil_change");
+  const [serviceType, setServiceType] = useState<ServiceType>(atPurchase ? "other" : "oil_change");
 
-  const [covered, setCovered] = useState<Set<string> | null>(null);
+  // A purchase service starts with nothing ticked: the user says what it covered.
+  const [covered, setCovered] = useState<Set<string> | null>(atPurchase ? new Set() : null);
 
   const [amount, setAmount] = useState("");
 
@@ -57,7 +62,7 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
 
   const [parts, setParts] = useState("");
 
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(atPurchase ? t("maintenance.purchase_service") : "");
 
   const [notes, setNotes] = useState("");
 
@@ -71,6 +76,8 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
 
   // Until the user ticks boxes themselves, a service covers the items of its own type.
   const coveredIds = covered ?? new Set(data.items.filter((i) => i.service_type === serviceType).map((i) => i.id));
+
+  const allCovered = data.items.length > 0 && coveredIds.size === data.items.length;
 
   const odometerValue = parseLocaleNumber(odometer.text);
 
@@ -199,6 +206,8 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
 
   return (
     <div className="px-4 pt-4">
+      {atPurchase && <p className="mb-4 text-sm text-muted">{t("log.purchase_hint")}</p>}
+
       <DateField label={t("log.date")} value={date} onChange={setDate} />
 
       <QuantityField
@@ -231,6 +240,14 @@ export function Log({ carId, kind }: { carId: string; kind: RecordKind }) {
 
           <fieldset className="card mb-4 px-4 py-2">
             <legend className="px-1 text-sm font-medium">{t("log.covers")}</legend>
+
+            <button
+              type="button"
+              className="btn btn-quiet -ms-2"
+              onClick={() => setCovered(allCovered ? new Set() : new Set(data.items.map((i) => i.id)))}
+            >
+              {allCovered ? t("log.select_none") : t("log.select_all")}
+            </button>
 
             <div className="grid sm:grid-cols-2 sm:gap-x-4">
               {data.items.map((item) => (

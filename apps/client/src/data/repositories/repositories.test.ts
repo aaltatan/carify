@@ -157,6 +157,34 @@ test('items with no service count from the purchase', async () => {
   expect(due.find((i) => i.service_type === 'oil_change')).toMatchObject({ dueKm: 40000, dueDate: '2026-06-01' });
 });
 
+test('a used car shows unknown until a service is logged, also one from before the purchase', async () => {
+  const car = await cars.create({
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2015,
+    purchase_info: { date: '2026-01-01', price_minor: 500000, status: 'used', odometer_at_purchase: km(100000) },
+  });
+
+  const status = async (type: string) => (await maintenance.dueList(car.id, '2026-01-02')).find((i) => i.service_type === type);
+
+  expect((await maintenance.dueList(car.id, '2026-01-02')).every((i) => i.status === 'unknown')).toBe(true);
+
+  const items = await maintenance.list(car.id);
+
+  const id = (type: string) => items.find((i) => i.service_type === type)!.id;
+
+  // The full service at purchase covered the oil; the seller changed the timing belt at 80,000 km.
+  await records.addService(car.id, { date: '2026-01-01', service_type: 'other', odometer: km(100000) }, [id('oil_change')]);
+
+  await records.addService(car.id, { date: '2024-01-01', service_type: 'timing_belt', odometer: km(80000) }, [id('timing_belt')]);
+
+  expect(await status('oil_change')).toMatchObject({ status: 'ok', dueKm: 110000, dueDate: '2027-01-01' });
+
+  expect(await status('timing_belt')).toMatchObject({ status: 'ok', dueKm: 180000 });
+
+  expect(await status('brakes')).toMatchObject({ status: 'unknown', dueKm: null, dueDate: null });
+});
+
 test('maintenance items can be edited and added, and are validated', async () => {
   const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
 
