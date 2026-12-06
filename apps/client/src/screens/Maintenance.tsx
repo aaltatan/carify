@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fuelOf } from "../data/repositories/cars";
 import type { DueItem } from "../data/repositories/maintenance";
 import { today } from "../domain/dates";
 import { SERVICE_TYPES, type ServiceType } from "../domain/enums";
@@ -218,6 +219,41 @@ function AddItem({ carId }: { carId: string }) {
   );
 }
 
+/** Brings a car up to the current preset schedule, e.g. one made before new presets were added. */
+function AddPresets({ carId }: { carId: string }) {
+  const { t } = useT();
+
+  const { cars, maintenance, prefs, afterWrite } = useApp();
+
+  const [message, setMessage] = useState<string>();
+
+  const add = async () => {
+    const car = await cars.get(carId);
+
+    if (car === null) {
+      return;
+    }
+
+    const added = await maintenance.seed(carId, fuelOf(car.profile), prefs.soon_km, prefs.soon_days);
+
+    setMessage(added === 0 ? t("maintenance.presets_none") : t("maintenance.presets_added", { count: added }));
+
+    await afterWrite();
+  };
+
+  return (
+    <section className={card}>
+      <p className="text-sm opacity-70">{t("maintenance.add_presets_hint")}</p>
+
+      {message !== undefined && <p className="mt-2 text-sm">{message}</p>}
+
+      <button type="button" className={primary} onClick={add}>
+        {t("maintenance.add_presets")}
+      </button>
+    </section>
+  );
+}
+
 export function Maintenance({ carId }: { carId: string }) {
   const { t, language } = useT();
 
@@ -280,6 +316,8 @@ export function Maintenance({ carId }: { carId: string }) {
           {open === item.id && <ItemEditor item={item} />}
         </div>
       ))}
+
+      <AddPresets carId={carId} />
 
       <AddItem carId={carId} />
     </div>

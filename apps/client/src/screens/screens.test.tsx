@@ -37,7 +37,7 @@ test("the garage lists every car with its due count and opens one", async () => 
 
   expect(screen.getByText("Kia Picanto")).toBeTruthy();
 
-  expect(screen.getByText("14 items due")).toBeTruthy();
+  expect(screen.getByText("22 items due")).toBeTruthy();
 
   fireEvent.click(screen.getByText("Old faithful"));
 

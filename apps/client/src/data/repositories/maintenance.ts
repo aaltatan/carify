@@ -41,10 +41,17 @@ const toItem = (row: ItemRow): StoredItem => ({
 export class MaintenanceRepository {
   constructor(private readonly db: Db) {}
 
-  async seed(carId: string, fuel: FuelType, soonKm = DEFAULT_SOON_KM, soonDays = DEFAULT_SOON_DAYS): Promise<void> {
-    for (const def of presets.forFuel(fuel)) {
+  /** Adds the preset items the car doesn't have yet (a turned-off item counts as had), and says how many. */
+  async seed(carId: string, fuel: FuelType, soonKm = DEFAULT_SOON_KM, soonDays = DEFAULT_SOON_DAYS): Promise<number> {
+    const had = new Set((await this.list(carId)).map((item) => item.service_type));
+
+    const missing = presets.forFuel(fuel).filter((def) => !had.has(def.service_type));
+
+    for (const def of missing) {
       await this.add(carId, { ...def, soon_km: soonKm, soon_days: soonDays });
     }
+
+    return missing.length;
   }
 
   async add(carId: string, input: NewItem): Promise<string> {

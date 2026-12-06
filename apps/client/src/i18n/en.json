@@ -101,7 +101,11 @@
     "interval_required": "Set km, months, or both",
     "interval_distance": "Every",
     "soon_distance": "Warn before",
-    "months": "months"
+    "months": "months",
+    "add_presets": "Add recommended items",
+    "add_presets_hint": "Adds the standard maintenance items this car doesn't have yet. Turn off any item your car doesn't need.",
+    "presets_added": "Added {{count}} items",
+    "presets_none": "This car already has every recommended item"
   },
   "log": {
     "service_title": "Log service",
@@ -199,7 +203,13 @@
     "inspection": "Inspection",
     "recall": "Recall",
     "repair": "Repair",
-    "other": "Other"
+    "other": "Other",
+    "timing_belt": "Timing belt",
+    "drive_belt": "Drive belt (alternator and A/C)",
+    "differential_fluid": "Differential oil (4x4 or rear-wheel drive)",
+    "power_steering_fluid": "Power steering fluid (hydraulic steering)",
+    "suspension": "Suspension and shocks check",
+    "ac_service": "Air conditioning service"
   },
   "expense_category": {
     "fuel": "Fuel",

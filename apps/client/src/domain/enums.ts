@@ -39,7 +39,7 @@ export type AspirationType = (typeof ASPIRATION_TYPES)[number];
 export const TIRE_CONSTRUCTIONS = ['R', 'D', 'B', 'ZR'] as const;
 export type TireConstruction = (typeof TIRE_CONSTRUCTIONS)[number];
 
-// cabin_filter, brake_fluid and battery_check are new in Carify, for the preset schedule.
+// cabin_filter, brake_fluid, battery_check and the types after 'other' are new in Carify, for the preset schedule.
 export const SERVICE_TYPES = [
   'oil_change',
   'oil_filter',
@@ -61,6 +61,12 @@ export const SERVICE_TYPES = [
   'recall',
   'repair',
   'other',
+  'timing_belt',
+  'drive_belt',
+  'differential_fluid',
+  'power_steering_fluid',
+  'suspension',
+  'ac_service',
 ] as const;
 export type ServiceType = (typeof SERVICE_TYPES)[number];
 

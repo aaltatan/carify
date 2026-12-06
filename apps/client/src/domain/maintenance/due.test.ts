@@ -61,26 +61,34 @@ test('an item needs at least one interval', () => {
   expect(maintenanceItemSchema.safeParse(oil).success).toBe(true);
 });
 
-test('electric cars skip oil, engine filters and spark plugs', () => {
+test('electric cars skip oil, engine filters, belts and spark plugs', () => {
   const types = presets.forFuel('electric').map((p) => p.service_type);
 
   expect(types).not.toContain('oil_change');
 
   expect(types).not.toContain('spark_plugs');
 
+  expect(types).not.toContain('timing_belt');
+
   expect(types).toContain('cabin_filter');
 
-  expect(types).toHaveLength(10);
+  expect(types).toHaveLength(15);
 });
 
-test('gasoline cars get all 14 presets in order', () => {
+test('diesel cars skip only spark plugs', () => {
+  expect(presets.forFuel('diesel').map((p) => p.service_type)).toEqual(
+    presets.forFuel('gasoline').map((p) => p.service_type).filter((type) => type !== 'spark_plugs'),
+  );
+});
+
+test('gasoline cars get all 22 presets in order', () => {
   const list = presets.forFuel('gasoline');
 
-  expect(list).toHaveLength(14);
+  expect(list).toHaveLength(22);
 
   expect(list[0]).toMatchObject({ service_type: 'oil_change', interval_km: 10000, interval_months: 12 });
 
-  expect(list[13]).toMatchObject({ service_type: 'inspection', interval_km: null, interval_months: 12 });
+  expect(list[21]).toMatchObject({ service_type: 'inspection', interval_km: null, interval_months: 12 });
 });
 
 test('anchor prefers the last service', () => {

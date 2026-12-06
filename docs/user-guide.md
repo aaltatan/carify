@@ -10,10 +10,17 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   and registration, purchase info) is optional and can be added later in the car's profile. A car
   you no longer use can be **archived** (and restored from the archived list). Nothing is ever
   really deleted.
-- **Maintenance:** each car starts with a preset schedule (oil, filters, tires, brakes and so
-  on). Every item has an interval in km, in months, or both, and "due soon" fires a set distance
-  or number of days early. The item is **due** at whichever comes first. Edit, disable or add
-  items in the car's maintenance schedule.
+- **Maintenance:** each car starts with a preset schedule of the usual periodic services: oil,
+  air, cabin and fuel filters, spark plugs, timing belt, drive belt, brake pads and fluid,
+  coolant, transmission and differential oil, power steering fluid, tire rotation, alignment and
+  replacement, suspension check, battery check and replacement, air conditioning, wipers and the
+  yearly inspection. Electric cars skip the engine items, diesel cars skip spark plugs. The
+  intervals are general guidance: check your car's owner's manual, and turn off what your car
+  doesn't have (for example a timing chain instead of a belt). Every item has an interval in km,
+  in months, or both, and "due soon" fires a set distance or number of days early. The item is
+  **due** at whichever comes first. Edit, disable or add items in the car's maintenance schedule.
+  **Add recommended items** adds the presets a car doesn't have yet, for cars made before new
+  presets arrived. Update the app on all your devices before you log the new service types.
 - **Logging:** **Log service** (pick which schedule items it covers, and the next due point
   restarts from that day and odometer), **Log fuel**, **Log charging**, **Log expense**
   (insurance, tax, parking, tolls and so on) or **Update km**. The current odometer is simply the

@@ -31,15 +31,31 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const km = (value: number, unit = 'km') => ({ value, unit });
 
-test('a gasoline car is seeded with 14 maintenance items', async () => {
+test('a gasoline car is seeded with 22 maintenance items', async () => {
   const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
 
   expect(car.id).toMatch(UUID);
 
-  expect(await maintenance.list(car.id)).toHaveLength(14);
+  expect(await maintenance.list(car.id)).toHaveLength(22);
 });
 
-test('an electric car is seeded with 10 maintenance items', async () => {
+test('seeding again adds only the missing presets', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const [first, second] = await maintenance.list(car.id);
+
+  await maintenance.update(first.id, { enabled: false });
+
+  await db.runAsync('UPDATE maintenance_items SET deleted_at = ? WHERE id = ?', ['2026-01-01T00:00:00.000Z', second.id]);
+
+  expect(await maintenance.seed(car.id, 'gasoline')).toBe(1);
+
+  expect(await maintenance.seed(car.id, 'gasoline')).toBe(0);
+
+  expect(await maintenance.list(car.id)).toHaveLength(22);
+});
+
+test('an electric car is seeded with 15 maintenance items', async () => {
   const car = await cars.create({
     make: 'Tesla',
     model: '3',
@@ -47,7 +63,7 @@ test('an electric car is seeded with 10 maintenance items', async () => {
     specification: { color: 'white', body_style: 'sedan', engine: {}, fuel: { type: 'electric' } },
   });
 
-  expect(await maintenance.list(car.id)).toHaveLength(10);
+  expect(await maintenance.list(car.id)).toHaveLength(15);
 });
 
 test('an invalid car is rejected and nothing is written', async () => {
@@ -154,7 +170,7 @@ test('maintenance items can be edited and added, and are validated', async () =>
 
   await maintenance.add(car.id, { service_type: 'other', name: 'Chain lube', interval_km: 1000, interval_months: null });
 
-  expect(await maintenance.list(car.id)).toHaveLength(15);
+  expect(await maintenance.list(car.id)).toHaveLength(23);
 });
 
 test('settings fall back and persist', async () => {
