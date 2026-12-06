@@ -55,7 +55,7 @@ carify/
 │   ├── _config.yml            # site theme and menu
 │   ├── index.md               # site home page
 │   ├── privacy.md             # privacy policy
-│   ├── user-guide.md          # how to use the app, moving from v1, "Before first use"
+│   ├── user-guide.md          # how to use the app, moving from v1
 │   ├── decisions/             # ADRs (0001-0008)
 │   ├── sync-protocol.md       # full sync details; keep in step with §6
 │   ├── google-drive-setup.md  # register the app with Google (OAuth clients)

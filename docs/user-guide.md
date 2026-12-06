@@ -158,18 +158,3 @@ then: it's the safety net if a phone is lost before it ever synced.
 If your data is already in Google Drive, sign in and let it sync before you import anything (see
 [Moving from v1](#moving-from-v1) for why). To import on a device that syncs: sign out, import, then
 sign in again.
-
-## Before first use (owner's to-do list)
-
-Things only you can do, because they need your Google account, your phone or your signature:
-
-1. **Create the Google Cloud project and the `.env` file:**
-   [google-drive-setup.md](google-drive-setup.md), then fill in
-   `apps/client/src-tauri/.env` from `.env.example`.
-2. **Create the Android upload key** and register its SHA-1 with the Android OAuth client:
-   [install-android.md](install-android.md), Parts B and E.
-3. **Build and install** the signed APK and the Windows installer.
-4. **Run the device checks** on the phone ([install-android.md](install-android.md), "Device checks").
-5. **Do the real sign-in and encryption check on both platforms:** sign in on both with one
-   account, add a record on each and see it on the other, turn on encryption, unlock the other
-   device, and confirm a record still arrives.
