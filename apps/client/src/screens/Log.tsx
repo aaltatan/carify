@@ -31,7 +31,11 @@ export function Log({ carId, kind, atPurchase }: { carId: string; kind: RecordKi
   const { records, prefs, afterWrite } = useApp();
 
   const data = useLoad(
-    async (app) => ({ currentKm: await app.records.currentKm(carId), items: await app.maintenance.list(carId) }),
+    // Timed reminders are confirmed with Done, not covered by a service.
+    async (app) => ({
+      currentKm: await app.records.currentKm(carId),
+      items: (await app.maintenance.list(carId)).filter((item) => item.schedule === null),
+    }),
     [carId],
   );
 

@@ -11,6 +11,8 @@ const oil: MaintenanceItem = {
   soon_km: 1000,
   soon_days: 30,
   enabled: true,
+  schedule: null,
+  done_at: null,
 };
 
 const anchor = { date: '2026-01-01', km: 50000 };

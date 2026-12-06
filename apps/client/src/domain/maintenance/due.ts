@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { addMonths, daysBetween } from '../dates';
 import { SERVICE_TYPES } from '../enums';
+import { scheduleSchema } from './schedule';
 
 export const DEFAULT_SOON_KM = 1000;
 
@@ -20,9 +21,13 @@ export const maintenanceItemSchema = z
     soon_km: z.number().int().nonnegative().default(DEFAULT_SOON_KM),
     soon_days: z.number().int().nonnegative().default(DEFAULT_SOON_DAYS),
     enabled: z.boolean().default(true),
+    /** A timed reminder: the item is due at each of its times until confirmed, and the intervals are not used. */
+    schedule: scheduleSchema.nullable().default(null),
+    /** When a timed reminder was last confirmed, local 'YYYY-MM-DDTHH:mm'. */
+    done_at: z.string().nullable().default(null),
   })
-  .refine((item) => item.interval_km !== null || item.interval_months !== null, {
-    message: 'set an interval in km, in months, or both',
+  .refine((item) => item.interval_km !== null || item.interval_months !== null || item.schedule !== null, {
+    message: 'set an interval in km, in months, or both, or a schedule',
     path: ['interval_km'],
   });
 
@@ -38,7 +43,8 @@ export const isDue = (status: DueStatus): status is 'soon' | 'overdue' => status
 /** Where an item's interval counts from: a date and the km reading then, if known. */
 export type Anchor = { date: string; km: number | null };
 
-export type DueResult = { status: DueStatus; dueKm: number | null; dueDate: string | null };
+/** `upcoming`: a timed reminder's next times ('YYYY-MM-DDTHH:mm'); absent for interval items. */
+export type DueResult = { status: DueStatus; dueKm: number | null; dueDate: string | null; upcoming?: string[] };
 
 const RANK: Record<KnownStatus, number> = { ok: 0, soon: 1, overdue: 2 };
 

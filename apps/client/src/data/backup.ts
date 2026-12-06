@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { SERVICE_TYPES } from '../domain/enums';
+import { scheduleSchema } from '../domain/maintenance/schedule';
 import { isCurrency } from '../domain/money';
 import { calendarDate } from '../domain/schemas/common';
 import { units } from '../domain/units';
@@ -111,10 +112,16 @@ const TABLES = {
       soon_km: int.nonnegative(),
       soon_days: int.nonnegative(),
       enabled: z.union([z.literal(0), z.literal(1)]),
+      // Optional: backups made before timed reminders don't have them.
+      schedule_json: jsonOf(scheduleSchema).nullable().optional(),
+      done_at: optText.optional(),
       position: int,
       ...sync,
     })
-    .refine((row) => row.interval_km !== null || row.interval_months !== null, 'an item needs an interval'),
+    .refine(
+      (row) => row.interval_km !== null || row.interval_months !== null || (row.schedule_json ?? null) !== null,
+      'an item needs an interval or a schedule',
+    ),
   },
   records: { key: 'id', row: recordRow },
   service_items: {

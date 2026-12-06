@@ -35,6 +35,8 @@ export const COLUMNS = {
       soonKm: "soon_km",
       soonDays: "soon_days",
       enabled: "enabled",
+      scheduleJson: "schedule_json",
+      doneAt: "done_at",
       position: "position",
       createdAt: "created_at",
       updatedAt: "updated_at",

@@ -355,3 +355,53 @@ describe("sqlite store", () => {
     expect(await readKeyring(db)).toBe('{"v":2}');
   });
 });
+
+describe("fields added by a newer version (timed reminders)", () => {
+  // A maintenance item as a device on the version before timed reminders sends it.
+  const item = {
+    carId: "car-1",
+    serviceType: "other",
+    name: "Tire pressure",
+    intervalKm: 1000,
+    intervalMonths: null,
+    soonKm: 100,
+    soonDays: 7,
+    enabled: true,
+    position: 0,
+    createdAt: T,
+    updatedAt: T,
+    deletedAt: null,
+    deleted: false,
+  };
+
+  const SCHEDULE = '{"unit":"day","every":1,"from":"2026-01-01","time":"10:00"}';
+
+  it("an item without them is accepted, and its empty columns are not recorded as a local edit", async () => {
+    const change = applied("item-1", "maintenanceItem", item, "1");
+
+    expect(() => fromEnvelope({ ...toEnvelope("item-1", "maintenanceItem", change.doc), type: "maintenanceItem" })).not.toThrow();
+
+    await store.applyRemote([change]);
+
+    await scan();
+
+    // Stamping the null columns here would beat a schedule another device set before this scan.
+    expect(await store.outbox()).toEqual([]);
+  });
+
+  it("a schedule and a Done reach the table, and a local Done is recorded", async () => {
+    await store.applyRemote([applied("item-1", "maintenanceItem", { ...item, scheduleJson: SCHEDULE, doneAt: null }, "1")]);
+
+    const maintenance = new MaintenanceRepository(db);
+
+    expect((await maintenance.get("item-1"))?.schedule).toMatchObject({ unit: "day", time: "10:00" });
+
+    await maintenance.markDone("item-1");
+
+    await scan();
+
+    const [sent] = await store.outbox();
+
+    expect(fromEnvelope({ ...sent, type: "maintenanceItem" }).fields.doneAt).toEqual(expect.any(String));
+  });
+});

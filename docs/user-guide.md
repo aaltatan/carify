@@ -21,6 +21,19 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   **due** at whichever comes first. Edit, disable or add items in the car's maintenance schedule.
   **Add recommended items** adds the presets a car doesn't have yet, for cars made before new
   presets arrived. Update the app on all your devices before you log the new service types.
+- **Reminders at a set time:** for checks that follow the calendar and not the odometer, such as
+  tire pressure every Sunday at 10:00. In **Add item** (or in an existing item) set **Schedule**
+  to **Reminder at a set time**, then choose **Every** 1, 2, 3... **days**, **weeks** or
+  **months**, the **Time**, and the day it starts. For weeks, pick one or more **Days**. For
+  months, the reminder falls on the start day's day of the month (the last day in shorter
+  months). At each of its times the item becomes **Due** and a notification is sent. It stays due
+  until you tap **Done**, on the car's home or inside the item, and the item shows when it was
+  last done. Done syncs, so confirming on the phone clears it on the PC. These items are not
+  part of **Log service**. Limits: Android prepares the next 14 reminders each time the app
+  opens, so open the app at least that often (every two weeks for a daily reminder); on Windows
+  a reminder shows when the app starts or at its hourly check, so it can be up to an hour late.
+  Update the app on all your devices before you add the first one: a device still on the older
+  version shows the item with no schedule.
 - **A car bought used:** set **Bought as** to **Used** in the car's purchase info (with the
   purchase date and the odometer at purchase). Carify can't know what the previous owner did, so
   every schedule item shows **Unknown** instead of a due point, and sends no notification, until

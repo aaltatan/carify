@@ -184,6 +184,17 @@ export function DateField({
   );
 }
 
+/** A local time of day, 'HH:mm'. */
+export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="mb-4 block">
+      <span className={labelText}>{label}</span>
+
+      <input type="time" className="field num" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
 export function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3">

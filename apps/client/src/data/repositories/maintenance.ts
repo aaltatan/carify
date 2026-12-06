@@ -1,4 +1,4 @@
-import { today as localDate } from '../../domain/dates';
+import { today as localDate, nowLocal } from '../../domain/dates';
 import type { FuelType } from '../../domain/enums';
 import {
   type Anchor,
@@ -11,6 +11,7 @@ import {
   maintenanceItemSchema,
 } from '../../domain/maintenance/due';
 import { presets } from '../../domain/maintenance/presets';
+import { type Schedule, scheduleDue, scheduleSchema } from '../../domain/maintenance/schedule';
 import { vehicleProfileSchema } from '../../domain/schemas';
 import { units } from '../../domain/units';
 import { type Db, newId, nowIso } from '../db';
@@ -20,10 +21,25 @@ export type StoredItem = MaintenanceItem & { created_at: string };
 
 export type DueItem = StoredItem & DueResult;
 
-type ItemRow = Omit<StoredItem, 'enabled'> & { enabled: number };
+type ItemRow = Omit<StoredItem, 'enabled' | 'schedule'> & { enabled: number; schedule_json: string | null };
 
 type NewItem = Pick<MaintenanceItem, 'service_type' | 'interval_km' | 'interval_months'> &
-  Partial<Pick<MaintenanceItem, 'name' | 'soon_km' | 'soon_days'>>;
+  Partial<Pick<MaintenanceItem, 'name' | 'soon_km' | 'soon_days' | 'schedule'>>;
+
+/** A schedule this version can't read (made by a newer one) counts as none, so the list still loads. */
+function toSchedule(json: string | null): Schedule | null {
+  if (json === null) {
+    return null;
+  }
+
+  try {
+    return scheduleSchema.parse(JSON.parse(json));
+  } catch {
+    return null;
+  }
+}
+
+const toJson = (schedule: Schedule | null) => (schedule === null ? null : JSON.stringify(schedule));
 
 const toItem = (row: ItemRow): StoredItem => ({
   id: row.id,
@@ -35,6 +51,8 @@ const toItem = (row: ItemRow): StoredItem => ({
   soon_km: row.soon_km,
   soon_days: row.soon_days,
   enabled: row.enabled === 1,
+  schedule: toSchedule(row.schedule_json),
+  done_at: row.done_at,
   created_at: row.created_at,
 });
 
@@ -67,8 +85,8 @@ export class MaintenanceRepository {
     );
 
     await this.db.runAsync(
-      `INSERT INTO maintenance_items (id, car_id, service_type, name, interval_km, interval_months, soon_km, soon_days, enabled, position, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO maintenance_items (id, car_id, service_type, name, interval_km, interval_months, soon_km, soon_days, enabled, schedule_json, position, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         carId,
@@ -79,6 +97,7 @@ export class MaintenanceRepository {
         item.soon_km,
         item.soon_days,
         item.enabled ? 1 : 0,
+        toJson(item.schedule),
         position?.n ?? 0,
         now,
         now,
@@ -98,7 +117,7 @@ export class MaintenanceRepository {
     const item = maintenanceItemSchema.parse({ ...current, ...patch });
 
     await this.db.runAsync(
-      `UPDATE maintenance_items SET service_type = ?, name = ?, interval_km = ?, interval_months = ?, soon_km = ?, soon_days = ?, enabled = ?, updated_at = ?
+      `UPDATE maintenance_items SET service_type = ?, name = ?, interval_km = ?, interval_months = ?, soon_km = ?, soon_days = ?, enabled = ?, schedule_json = ?, done_at = ?, updated_at = ?
        WHERE id = ?`,
       [
         item.service_type,
@@ -108,10 +127,17 @@ export class MaintenanceRepository {
         item.soon_km,
         item.soon_days,
         item.enabled ? 1 : 0,
+        toJson(item.schedule),
+        item.done_at,
         nowIso(),
         id,
       ],
     );
+  }
+
+  /** Confirms a timed reminder: it stops being due until its next time. */
+  async markDone(id: string): Promise<void> {
+    await this.update(id, { done_at: nowLocal() });
   }
 
   async get(id: string): Promise<StoredItem | null> {
@@ -129,8 +155,8 @@ export class MaintenanceRepository {
     return rows.map(toItem);
   }
 
-  /** Every enabled item of the car with its due status, overdue first, then soon, then ok. */
-  async dueList(carId: string, today: string): Promise<DueItem[]> {
+  /** Every enabled item of the car with its due status, overdue first, then soon, then ok. `time` is the local 'HH:mm'. */
+  async dueList(carId: string, today: string, time = nowLocal().slice(11)): Promise<DueItem[]> {
     const items = (await this.list(carId)).filter((item) => item.enabled);
 
     const currentKm = await this.latestKm(carId, 'DESC');
@@ -142,6 +168,16 @@ export class MaintenanceRepository {
     const result: DueItem[] = [];
 
     for (const item of items) {
+      if (item.schedule !== null) {
+        const created = nowLocal(new Date(item.created_at));
+
+        const since = item.done_at !== null && item.done_at > created ? item.done_at : created;
+
+        result.push({ ...item, ...scheduleDue(item.schedule, since, `${today}T${time}`) });
+
+        continue;
+      }
+
       const anchor = anchorFor(
         await this.lastServiceFor(item.id),
         purchase,

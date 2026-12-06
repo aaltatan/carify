@@ -3,6 +3,7 @@ import { BackupError, exportBackup, importBackup } from './backup';
 import type { Db } from './db';
 import { migrate } from './migrations';
 import { CarRepository } from './repositories/cars';
+import { MaintenanceRepository } from './repositories/maintenance';
 import { RecordRepository } from './repositories/records';
 import { SettingsRepository } from './repositories/settings';
 import { openTestDb } from './testDb';
@@ -188,4 +189,33 @@ test('imports the v1 fixture', async () => {
   const row = await target.getFirstAsync<{ deleted_at: string }>('SELECT deleted_at FROM records WHERE id = ?', [deleted[0].id]);
 
   expect(row?.deleted_at).toBe(deleted[0].deleted_at);
+});
+
+test('a timed reminder and its last Done survive export and import', async () => {
+  const maintenance = new MaintenanceRepository(source);
+
+  const [car] = await new CarRepository(source).list();
+
+  const id = await maintenance.add(car.id, {
+    service_type: 'other',
+    interval_km: null,
+    interval_months: null,
+    schedule: { unit: 'week', every: 1, from: '2026-06-07', time: '10:00', weekdays: [0, 3] },
+  });
+
+  await maintenance.markDone(id);
+
+  const target = await fresh();
+
+  await importBackup(target, JSON.parse(JSON.stringify(await exportBackup(source))));
+
+  expect(await new MaintenanceRepository(target).get(id)).toEqual(await maintenance.get(id));
+});
+
+test('a backup with a broken schedule is refused', async () => {
+  const backup = await exportBackup(source);
+
+  backup.tables.maintenance_items[0].schedule_json = '{"unit":"week","every":1}';
+
+  await expect(importBackup(await fresh(), backup)).rejects.toThrow(BackupError);
 });

@@ -1,6 +1,7 @@
 import { test, expect, beforeEach } from 'vitest';
 import { migrate } from '../migrations';
 import { openTestDb } from '../testDb';
+import { addDays, today as localDate } from '../../domain/dates';
 import type { Db } from '../db';
 import { CarRepository } from './cars';
 import { MaintenanceRepository } from './maintenance';
@@ -281,4 +282,49 @@ test('using the outer db inside a transaction throws', async () => {
       await db.getAllAsync('SELECT 1', []);
     }),
   ).rejects.toThrow('outer db used inside a transaction; use tx');
+});
+
+test('a timed reminder is due from its time until marked done', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const today = localDate();
+
+  const id = await maintenance.add(car.id, {
+    service_type: 'other',
+    name: 'Tire pressure',
+    interval_km: null,
+    interval_months: null,
+    schedule: { unit: 'day', every: 1, from: today, time: '23:58' },
+  });
+
+  const find = async (time: string) => (await maintenance.dueList(car.id, today, time)).find((item) => item.id === id);
+
+  expect(await find('23:57')).toMatchObject({ status: 'ok', dueDate: today });
+
+  expect(await find('23:59')).toMatchObject({ status: 'overdue', dueDate: today });
+
+  await maintenance.markDone(id);
+
+  expect((await maintenance.get(id))?.done_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
+
+  // markDone stamps the real clock; a fixed Done after today's reminder keeps the rest deterministic.
+  await maintenance.update(id, { done_at: `${today}T23:59` });
+
+  const tomorrow = addDays(today, 1);
+
+  expect((await maintenance.dueList(car.id, tomorrow, '23:57')).find((item) => item.id === id)?.status).toBe('ok');
+
+  expect((await maintenance.dueList(car.id, tomorrow, '23:59')).find((item) => item.id === id)?.status).toBe('overdue');
+});
+
+test('an item needs an interval or a schedule, and a schedule this version cannot read counts as none', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  await expect(maintenance.add(car.id, { service_type: 'other', interval_km: null, interval_months: null })).rejects.toThrow();
+
+  const [first] = await maintenance.list(car.id);
+
+  await db.runAsync('UPDATE maintenance_items SET schedule_json = ? WHERE id = ?', ['{"unit":"year"}', first.id]);
+
+  expect((await maintenance.get(first.id))?.schedule).toBeNull();
 });

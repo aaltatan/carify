@@ -26,7 +26,13 @@ export function CarHome({ carId }: { carId: string }) {
 
   const push = useNav((s) => s.push);
 
-  const { prefs } = useApp();
+  const { prefs, maintenance, afterWrite } = useApp();
+
+  const done = async (id: string) => {
+    await maintenance.markDone(id);
+
+    await afterWrite();
+  };
 
   const data = useLoad(
     async (app) => {
@@ -108,8 +114,8 @@ export function CarHome({ carId }: { carId: string }) {
         ) : (
           <ul className="divide-y divide-line">
             {data.due.slice(0, DUE_SHOWN).map((item) => (
-              <li key={item.id}>
-                <button className="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-start" onClick={() => go("maintenance")}>
+              <li key={item.id} className="flex items-center gap-2">
+                <button className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 py-2.5 text-start" onClick={() => go("maintenance")}>
                   <span className="min-w-0">
                     <span className="block">{item.name || t(`service_type.${item.service_type}`)}</span>
 
@@ -125,10 +131,21 @@ export function CarHome({ carId }: { carId: string }) {
                     </span>
                   </span>
 
-                  <span className={`chip ${item.status === "overdue" ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"}`}>
-                    {t(`status.${item.status}`)}
-                  </span>
+                  {item.schedule === null && (
+                    <span className={`chip ${item.status === "overdue" ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"}`}>
+                      {t(`status.${item.status}`)}
+                    </span>
+                  )}
                 </button>
+
+                {/* A timed reminder is confirmed right here; other items are done by logging a service. */}
+                {item.schedule !== null && (
+                  <button className="btn btn-secondary" onClick={() => done(item.id)}>
+                    <Icon name="check" />
+
+                    {t("maintenance.done")}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

@@ -45,9 +45,7 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
     car: d.car,
   });
 
-  const schedule = (n: Notice, day: string) => {
-    const at = `${day}${NOTIFY_TIME}`;
-
+  const schedule = (n: Notice, day: string, at = `${day}${NOTIFY_TIME}`) => {
     if (at > now && !shownNow.has(n.key)) {
       plan.scheduled.push({ notice: n, at });
     }
@@ -64,6 +62,15 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
   for (const due of dues) {
     if (isDue(due.status)) {
       showNow(notice(due, due.status));
+    }
+
+    // A timed reminder: one notice per coming time, at that time, and no "soon".
+    if (due.upcoming !== undefined) {
+      for (const at of due.upcoming) {
+        schedule(notice({ ...due, dueDate: at.slice(0, 10) }, 'overdue'), at.slice(0, 10), at);
+      }
+
+      continue;
     }
 
     if (due.dueDate !== null) {

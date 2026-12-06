@@ -2,13 +2,14 @@ import { useState } from "react";
 import { atPurchase, useNav } from "../app/nav";
 import { fuelOf } from "../data/repositories/cars";
 import type { DueItem } from "../data/repositories/maintenance";
-import { today } from "../domain/dates";
+import { today, weekdayOf } from "../domain/dates";
 import { SERVICE_TYPES, type ServiceType } from "../domain/enums";
+import { SCHEDULE_UNITS, type Schedule, type ScheduleUnit, scheduleSchema } from "../domain/maintenance/schedule";
 import { parseLocaleNumber } from "../domain/numbers";
 import { labelKey, units } from "../domain/units";
-import { useT } from "../i18n";
+import { type Translate, useT } from "../i18n";
 import { useApp, useLoad } from "../providers/AppProvider";
-import { CheckField, Disclosure, NumberField, SelectField, TextField } from "../ui/fields";
+import { CheckField, DateField, Disclosure, NumberField, SelectField, TextField, TimeField } from "../ui/fields";
 import { formatDate, formatDistance, money } from "../ui/format";
 import { Icon } from "../ui/Icon";
 
@@ -77,6 +78,126 @@ function parseIntervals(text: IntervalText, store: (v: number | null) => number 
   };
 }
 
+type ScheduleText = { every: string; unit: ScheduleUnit; time: string; from: string; weekdays: number[] };
+
+/** An item is timed either by intervals since its last service, or by a reminder at set times. */
+type Timing = { mode: "interval" | "timed"; interval: IntervalText; timed: ScheduleText };
+
+const scheduleText = (schedule: Schedule | null): ScheduleText => ({
+  every: String(schedule?.every ?? 1),
+  unit: schedule?.unit ?? "week",
+  time: schedule?.time ?? "10:00",
+  from: schedule?.from ?? today(),
+  weekdays: schedule?.weekdays ?? [weekdayOf(today())],
+});
+
+// 2023-01-01 was a Sunday, so day 1 + n is weekday n.
+const weekdayName = (weekday: number, language: string) =>
+  new Intl.DateTimeFormat(language, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + weekday)));
+
+function ScheduleFields({ value, onChange }: { value: ScheduleText; onChange: (v: ScheduleText) => void }) {
+  const { t, language } = useT();
+
+  const toggle = (day: number) =>
+    onChange({
+      ...value,
+      weekdays: value.weekdays.includes(day) ? value.weekdays.filter((d) => d !== day) : [...value.weekdays, day].sort(),
+    });
+
+  return (
+    <>
+      <div className="grid grid-cols-2 items-end gap-x-3">
+        <NumberField label={t("maintenance.every")} value={value.every} onChange={(every) => onChange({ ...value, every })} />
+
+        <SelectField
+          label={t("maintenance.period")}
+          value={value.unit}
+          options={SCHEDULE_UNITS.map((unit) => ({ value: unit, label: t(`maintenance.unit_${unit}`) }))}
+          onChange={(unit) => onChange({ ...value, unit })}
+        />
+
+        <TimeField label={t("maintenance.time")} value={value.time} onChange={(time) => onChange({ ...value, time })} />
+
+        <DateField label={t("maintenance.starts")} value={value.from} onChange={(from) => onChange({ ...value, from })} />
+      </div>
+
+      {value.unit === "week" && (
+        <fieldset className="mb-4">
+          <legend className="mb-1.5 block text-sm font-medium">{t("maintenance.weekdays")}</legend>
+
+          <div className="flex flex-wrap gap-2">
+            {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+              <button
+                key={day}
+                type="button"
+                className={`btn ${value.weekdays.includes(day) ? "btn-primary" : "btn-secondary"}`}
+                aria-pressed={value.weekdays.includes(day)}
+                onClick={() => toggle(day)}
+              >
+                {weekdayName(day, language)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </>
+  );
+}
+
+function TimingFields({ value, onChange }: { value: Timing; onChange: (v: Timing) => void }) {
+  const { t } = useT();
+
+  return (
+    <>
+      <SelectField
+        label={t("maintenance.timing")}
+        value={value.mode}
+        options={[
+          { value: "interval", label: t("maintenance.timing_interval") },
+          { value: "timed", label: t("maintenance.timing_timed") },
+        ]}
+        onChange={(mode) => onChange({ ...value, mode })}
+      />
+
+      {value.mode === "interval" ? (
+        <IntervalFields value={value.interval} onChange={(interval) => onChange({ ...value, interval })} />
+      ) : (
+        <ScheduleFields value={value.timed} onChange={(timed) => onChange({ ...value, timed })} />
+      )}
+    </>
+  );
+}
+
+/** The fields to save for either mode (the other mode's are cleared), or null when something typed is not valid. */
+function parseTiming(timing: Timing, store: (v: number | null) => number | null) {
+  if (timing.mode === "interval") {
+    const patch = parseIntervals(timing.interval, store);
+
+    return patch === null ? null : { ...patch, schedule: null };
+  }
+
+  const { every, unit, time, from, weekdays } = timing.timed;
+
+  const schedule = scheduleSchema.safeParse({
+    unit,
+    every: parseLocaleNumber(every),
+    from,
+    time,
+    ...(unit === "week" && { weekdays }),
+  });
+
+  return schedule.success ? { interval_km: null, interval_months: null, schedule: schedule.data } : null;
+}
+
+/** "Every 2 weeks · Sun, Wed · 10:00". */
+function describeSchedule(schedule: Schedule, language: string, t: Translate): string {
+  const names = (schedule.weekdays ?? []).map((d) => weekdayName(d, language));
+
+  const days = schedule.unit === "week" ? new Intl.ListFormat(language, { style: "narrow" }).format(names) : null;
+
+  return [t(`maintenance.every_${schedule.unit}`, { count: schedule.every }), days, schedule.time].filter(Boolean).join(" · ");
+}
+
 function ItemEditor({ item }: { item: DueItem }) {
   const { t, language } = useT();
 
@@ -84,11 +205,15 @@ function ItemEditor({ item }: { item: DueItem }) {
 
   const distance = useDistance();
 
-  const [text, setText] = useState<IntervalText>({
-    distance: distance.show(item.interval_km),
-    months: item.interval_months === null ? "" : String(item.interval_months),
-    soonDistance: distance.show(item.soon_km),
-    soonDays: String(item.soon_days),
+  const [timing, setTiming] = useState<Timing>({
+    mode: item.schedule === null ? "interval" : "timed",
+    interval: {
+      distance: distance.show(item.interval_km),
+      months: item.interval_months === null ? "" : String(item.interval_months),
+      soonDistance: distance.show(item.soon_km),
+      soonDays: String(item.soon_days),
+    },
+    timed: scheduleText(item.schedule),
   });
 
   const [enabled, setEnabled] = useState(item.enabled);
@@ -100,8 +225,14 @@ function ItemEditor({ item }: { item: DueItem }) {
 
   const history = useLoad((app) => app.maintenance.historyFor(item.id), [item.id]);
 
+  const done = async () => {
+    await maintenance.markDone(item.id);
+
+    await afterWrite();
+  };
+
   const save = async () => {
-    const patch = parseIntervals(text, distance.store);
+    const patch = parseTiming(timing, distance.store);
 
     if (patch === null) {
       setError(t("common.invalid"));
@@ -124,10 +255,30 @@ function ItemEditor({ item }: { item: DueItem }) {
 
   return (
     <div className="pb-4 pt-1">
-      <IntervalFields
-        value={text}
+      {item.schedule !== null && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          {item.enabled && item.status === "overdue" && (
+            <button type="button" className={primary} onClick={done}>
+              <Icon name="check" />
+
+              {t("maintenance.done")}
+            </button>
+          )}
+
+          {item.done_at !== null && (
+            <span className="num text-sm text-muted">
+              {t("maintenance.last_done", {
+                when: new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.done_at)),
+              })}
+            </span>
+          )}
+        </div>
+      )}
+
+      <TimingFields
+        value={timing}
         onChange={(v) => {
-          setText(v);
+          setTiming(v);
 
           setSaved(false);
         }}
@@ -163,9 +314,10 @@ function ItemEditor({ item }: { item: DueItem }) {
         )}
       </div>
 
-      <h3 className="mt-5 text-sm font-medium text-muted">{t("maintenance.history")}</h3>
+      {/* A timed reminder is confirmed with Done, not by logging a service, so it has no service history. */}
+      {item.schedule === null && <h3 className="mt-5 text-sm font-medium text-muted">{t("maintenance.history")}</h3>}
 
-      {history?.length === 0 && <p className="py-1 text-muted">{t("maintenance.no_history")}</p>}
+      {item.schedule === null && history?.length === 0 && <p className="py-1 text-muted">{t("maintenance.no_history")}</p>}
 
       {history?.map((h) => (
         <div key={h.id} className="py-1">
@@ -196,17 +348,16 @@ function AddItem({ carId }: { carId: string }) {
 
   const [name, setName] = useState("");
 
-  const [text, setText] = useState<IntervalText>({
-    distance: "",
-    months: "",
-    soonDistance: distance.show(prefs.soon_km),
-    soonDays: String(prefs.soon_days),
+  const [timing, setTiming] = useState<Timing>({
+    mode: "interval",
+    interval: { distance: "", months: "", soonDistance: distance.show(prefs.soon_km), soonDays: String(prefs.soon_days) },
+    timed: scheduleText(null),
   });
 
   const [error, setError] = useState<string>();
 
   const add = async () => {
-    const patch = parseIntervals(text, distance.store);
+    const patch = parseTiming(timing, distance.store);
 
     if (patch === null) {
       setError(t("common.invalid"));
@@ -219,7 +370,7 @@ function AddItem({ carId }: { carId: string }) {
 
       setName("");
 
-      setText({ ...text, distance: "", months: "" });
+      setTiming({ ...timing, interval: { ...timing.interval, distance: "", months: "" } });
 
       setError(undefined);
 
@@ -240,7 +391,7 @@ function AddItem({ carId }: { carId: string }) {
 
       <TextField label={t("maintenance.name")} value={name} onChange={setName} />
 
-      <IntervalFields value={text} onChange={setText} />
+      <TimingFields value={timing} onChange={setTiming} />
 
       {error !== undefined && (
         <p role="alert" className="mb-2 text-sm text-danger">
@@ -347,12 +498,14 @@ export function Maintenance({ carId }: { carId: string }) {
   }
 
   const every = (item: DueItem) =>
-    [
-      item.interval_km === null ? null : formatDistance(item.interval_km, prefs.length, language, t),
-      item.interval_months === null ? null : `${item.interval_months} ${t("maintenance.months")}`,
-    ]
-      .filter(Boolean)
-      .join(" / ");
+    item.schedule !== null
+      ? describeSchedule(item.schedule, language, t)
+      : [
+          item.interval_km === null ? null : formatDistance(item.interval_km, prefs.length, language, t),
+          item.interval_months === null ? null : `${item.interval_months} ${t("maintenance.months")}`,
+        ]
+          .filter(Boolean)
+          .join(" / ");
 
   const next = (item: DueItem) =>
     [
@@ -384,7 +537,9 @@ export function Maintenance({ carId }: { carId: string }) {
                 {item.enabled && next(item) !== "" && <span className="num block text-sm text-muted">{next(item)}</span>}
               </span>
 
-              {item.enabled && item.status !== "ok" && <span className={`chip ${CHIP[item.status]}`}>{t(`status.${item.status}`)}</span>}
+              {item.enabled && item.status !== "ok" && (
+                <span className={`chip ${CHIP[item.status]}`}>{t(item.schedule !== null ? "status.due" : `status.${item.status}`)}</span>
+              )}
 
               <Icon name="down" className={`size-5 text-muted transition-transform ${open === item.id ? "rotate-180" : ""}`} />
             </button>

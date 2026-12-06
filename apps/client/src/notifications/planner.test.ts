@@ -133,3 +133,28 @@ test('a document also gets a notice on the day it expires', () => {
     ['overdue', '2026-07-16T09:00'],
   ]);
 });
+
+describe('a timed reminder', () => {
+  const upcoming = ['2026-06-07T10:00', '2026-06-14T10:00'];
+
+  test('is scheduled at each of its own times, with no "soon"', () => {
+    const plan = planNotifications([due({ dueDate: '2026-06-07', upcoming })], [], new Map(), TODAY);
+
+    expect(plan.now).toEqual([]);
+
+    expect(plan.scheduled.map((s) => [s.notice.key, s.notice.status, s.at])).toEqual([
+      ['oil:overdue:2026-06-07:', 'overdue', '2026-06-07T10:00'],
+      ['oil:overdue:2026-06-14:', 'overdue', '2026-06-14T10:00'],
+    ]);
+  });
+
+  test('pending and already delivered by the OS is not shown again, pending and undelivered is', () => {
+    const d = due({ status: 'overdue', dueDate: '2026-05-31', upcoming });
+
+    const delivered = new Map([[noticeKey(d, 'overdue'), '2026-05-31T10:00']]);
+
+    expect(planNotifications([d], [], delivered, TODAY).now).toEqual([]);
+
+    expect(planNotifications([d], [], new Map(), TODAY).now.map((n) => n.key)).toEqual(['oil:overdue:2026-05-31:']);
+  });
+});

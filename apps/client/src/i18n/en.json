@@ -112,7 +112,26 @@
     "add_presets_hint": "Adds the standard maintenance items this car doesn't have yet. Turn off any item your car doesn't need.",
     "presets_added": "Added {{count}} items",
     "presets_none": "This car already has every recommended item",
-    "off": "Not tracked"
+    "off": "Not tracked",
+    "timing": "Schedule",
+    "timing_interval": "By distance or months since the last service",
+    "timing_timed": "Reminder at a set time",
+    "every": "Every",
+    "period": "Period",
+    "unit_day": "days",
+    "unit_week": "weeks",
+    "unit_month": "months",
+    "time": "Time",
+    "starts": "Starting",
+    "weekdays": "Days",
+    "every_day_one": "Every day",
+    "every_day_other": "Every {{count}} days",
+    "every_week_one": "Every week",
+    "every_week_other": "Every {{count}} weeks",
+    "every_month_one": "Every month",
+    "every_month_other": "Every {{count}} months",
+    "done": "Done",
+    "last_done": "Last done: {{when}}"
   },
   "log": {
     "service_title": "Log service",
@@ -188,6 +207,7 @@
     "ok": "OK",
     "soon": "Due soon",
     "overdue": "Overdue",
+    "due": "Due",
     "unknown": "Unknown"
   },
   "language": {

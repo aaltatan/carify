@@ -203,3 +203,57 @@ test("the top bar of a car shows the car's name", async () => {
 
   await waitFor(() => expect(title()).toBe("Old faithful"));
 });
+
+test("a timed reminder is added on chosen weekdays, shows as due at its time and is cleared with Done", async () => {
+  const db = await testDb();
+
+  const car = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2019 });
+
+  const maintenance = new MaintenanceRepository(db);
+
+  await renderWithApp(<Maintenance carId={car.id} />, db);
+
+  fireEvent.click(await screen.findByText("Add item"));
+
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Tire pressure" } });
+
+  fireEvent.change(screen.getByLabelText("Schedule"), { target: { value: "timed" } });
+
+  fireEvent.change(screen.getByLabelText("Time"), { target: { value: "07:30" } });
+
+  // Today's weekday starts selected; adding the others makes it every day of the week.
+  for (const day of screen.getAllByRole("button", { pressed: false })) {
+    fireEvent.click(day);
+  }
+
+  fireEvent.click(screen.getByText("Add"));
+
+  await waitFor(async () => {
+    const item = (await maintenance.list(car.id)).find((i) => i.name === "Tire pressure");
+
+    expect(item?.schedule).toMatchObject({ unit: "week", every: 1, time: "07:30", weekdays: [0, 1, 2, 3, 4, 5, 6] });
+  });
+
+  cleanup();
+
+  // Due: a daily reminder at midnight, on an item made before today.
+  const id = await maintenance.add(car.id, {
+    service_type: "other",
+    name: "Washer fluid",
+    interval_km: null,
+    interval_months: null,
+    schedule: { unit: "day", every: 1, from: "2026-01-01", time: "00:00" },
+  });
+
+  await db.runAsync("UPDATE maintenance_items SET created_at = ? WHERE id = ?", ["2026-01-01T00:00:00.000Z", id]);
+
+  await renderWithApp(<CarHome carId={car.id} />, db);
+
+  expect(await screen.findByText("Washer fluid")).toBeTruthy();
+
+  fireEvent.click(screen.getByText("Done"));
+
+  await waitFor(() => expect(screen.queryByText("Washer fluid")).toBeNull());
+
+  expect((await maintenance.get(id))?.done_at).not.toBeNull();
+});

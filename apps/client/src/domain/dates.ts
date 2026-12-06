@@ -28,6 +28,11 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((toUtc(b) - toUtc(a)) / 86_400_000);
 }
 
+/** 0 = Sunday, as Date.getDay(). */
+export function weekdayOf(date: string): number {
+  return new Date(toUtc(date)).getUTCDay();
+}
+
 /** Today's local calendar date. */
 export function today(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');

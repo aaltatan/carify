@@ -38,7 +38,9 @@ export function merge(_type: EntityType, local: Doc | null, remote: Doc): { doc:
   return { doc: { fields, clocks }, conflict: null };
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// A missing field equals null: a column added by a migration is null in every row, and stamping it
+// on upgrade would beat a value another device set earlier.
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
  * Turns the current local values into a new version of `prev`: every field whose value changed gets a

@@ -2,7 +2,8 @@
 
 A personal app for looking after your cars, on **Windows** and **Android**. It keeps each car's
 profile, tells you when maintenance is due (by kilometers or by date, whichever comes first),
-and tracks every payment: services, fuel, charging, insurance, parking and the rest. A car bought
+reminds you of regular checks at a set time (every N days, weeks or months) until you mark them
+done, and tracks every payment: services, fuel, charging, insurance, parking and the rest. A car bought
 used starts with its maintenance history marked unknown until you log what was done. It works
 offline, speaks English and Arabic (full right-to-left layout), and syncs between your devices
 through **your own Google Drive**. There is no server of ours, and you can turn on end-to-end

@@ -73,6 +73,9 @@ const PAYLOADS = {
     soonKm: z.number().int(),
     soonDays: z.number().int(),
     enabled: z.boolean(),
+    // Optional: a device on an older version doesn't send them.
+    scheduleJson: nullableString.optional(),
+    doneAt: nullableString.optional(),
     position: z.number().int(),
     createdAt: z.string(),
     updatedAt: z.string(),

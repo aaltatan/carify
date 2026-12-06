@@ -68,7 +68,7 @@ export async function ensurePermission(): Promise<boolean> {
   return (await isPermissionGranted()) || (await requestPermission()) === "granted";
 }
 
-async function collect(db: Db, day: string): Promise<{ dues: Due[]; docs: DocDue[] }> {
+async function collect(db: Db, now: string): Promise<{ dues: Due[]; docs: DocDue[] }> {
   const maintenance = new MaintenanceRepository(db);
 
   const dues: Due[] = [];
@@ -78,7 +78,7 @@ async function collect(db: Db, day: string): Promise<{ dues: Due[]; docs: DocDue
   for (const car of await new CarRepository(db).list()) {
     const name = carName(car.profile);
 
-    for (const item of await maintenance.dueList(car.id, day)) {
+    for (const item of await maintenance.dueList(car.id, now.slice(0, 10), now.slice(11))) {
       // Unknown history (a used car's unlogged item) has no due point to notify about.
       if (item.status === "unknown") {
         continue;
@@ -92,6 +92,8 @@ async function collect(db: Db, day: string): Promise<{ dues: Due[]; docs: DocDue
         dueKm: item.dueKm,
         dueDate: item.dueDate,
         soonDays: item.soon_days,
+        // shortcut: only the next MAX_UPCOMING times are handed to Android, so a daily reminder pauses after two weeks with the app closed; use the plugin's repeating schedule if that matters.
+        upcoming: item.upcoming,
       });
     }
 
@@ -136,7 +138,7 @@ export function createNotifier(app: { db: Db; sender: Sender; now?: () => string
   async function run() {
     const now = clock();
 
-    const { dues, docs } = await collect(db, now.slice(0, 10));
+    const { dues, docs } = await collect(db, now);
 
     const rows = await db.getAllAsync<{ key: string; sent_at: string }>("SELECT key, sent_at FROM notification_log", []);
 

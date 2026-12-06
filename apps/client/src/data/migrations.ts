@@ -81,6 +81,12 @@ const MIGRATIONS: string[] = [
 
   CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `,
+  `
+  -- Timed reminders: a schedule (JSON, see domain/maintenance/schedule.ts) and the last "Done" (local time).
+  ALTER TABLE maintenance_items ADD COLUMN schedule_json TEXT;
+
+  ALTER TABLE maintenance_items ADD COLUMN done_at TEXT;
+  `,
 ];
 
 /** Applies the migrations newer than PRAGMA user_version, each in its own transaction. */

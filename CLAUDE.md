@@ -14,6 +14,8 @@
   tires, insurance and registration, purchase info). Only make, model and year are required.
 - **Maintenance tracker:** each car gets an editable preset schedule. An item has an interval in
   km, in months, or both. Logging a service resets the next due point. Status: OK, due soon, overdue.
+  An item can instead be a **timed reminder** (every N days, weeks or months at a set time): due at
+  each of its times until confirmed with "Done" ([ADR 0007](docs/decisions/0007-timed-reminders.md)).
 - **Records:** service, fuel, charging, expense, odometer reading. Amounts are integer minor units
   (cents); quantities keep their unit and display in the user's preferred unit.
 - **Reports:** totals per month/year/category, cost per km, fuel efficiency.
@@ -48,7 +50,7 @@ carify/
 ├── README.md
 ├── docs/
 │   ├── user-guide.md          # how to use the app, moving from v1, "Before first use"
-│   ├── decisions/             # ADRs (0001-0006)
+│   ├── decisions/             # ADRs (0001-0007)
 │   ├── sync-protocol.md       # full sync details; keep in step with §6
 │   ├── google-drive-setup.md  # register the app with Google (OAuth clients)
 │   ├── stack-primer.md        # what each technology is (for a non-expert owner)

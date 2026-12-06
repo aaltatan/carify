@@ -56,6 +56,12 @@ holds the camelCase fields of that row (`createdAt`, `updatedAt`, `deletedAt`...
 (field → HLC). `settings` and `keyring` each have one fixed id, so every device merges into the
 same entity.
 
+A `maintenanceItem` may carry `scheduleJson` (a timed reminder: unit, every, from, time, weekdays,
+kept as one field so a schedule merges whole) and `doneAt` (the last "Done", local time). Both
+are optional in the payload: a version from before timed reminders doesn't send them. In the local
+scan a missing field equals `null`, so a column added by a migration is not stamped as an edit
+when a device updates (the stamp would beat a value another device set earlier).
+
 **Synced settings** are exactly `SYNCED_SETTINGS` in `src/sync/store.ts`: `currency`, the
 `unit.*` keys, `soon_km`, `soon_days`. **Never in a payload:** `language`, `notification_log`,
 `outbox`, `sync_entities`, `sync_state`.
