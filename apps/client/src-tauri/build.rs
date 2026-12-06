@@ -10,7 +10,15 @@ fn main() {
             }
 
             if let Some((key, value)) = line.split_once('=') {
-                println!("cargo:rustc-env={}={}", key.trim(), value.trim());
+                let value = value.trim();
+
+                // KEY="value" and KEY='value' mean the value without its quotes, as in other .env readers.
+                let value = ['"', '\'']
+                    .iter()
+                    .find_map(|q| value.strip_prefix(*q).and_then(|v| v.strip_suffix(*q)))
+                    .unwrap_or(value);
+
+                println!("cargo:rustc-env={}={}", key.trim(), value);
             }
         }
     }
