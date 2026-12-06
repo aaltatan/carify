@@ -87,11 +87,13 @@ export async function signIn(db: Db) {
 
 /** Forgets the tokens and the encryption key. The data stays here; signing in again with the same account resumes sync. */
 export async function signOut() {
-  await invoke("auth_sign_out");
+  try {
+    await invoke("auth_sign_out");
+  } finally {
+    useAccount.setState({ account: null });
 
-  await forgetKey();
-
-  useAccount.setState({ account: null });
+    await forgetKey();
+  }
 }
 
 /** A valid access token for Google Drive; `force` after a 401. */

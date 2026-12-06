@@ -226,3 +226,36 @@ test("after turning encryption on or unlocking, a locked loop restarts and uploa
 
   expect(useSyncStatus.getState()).toMatchObject({ state: "idle", error: null });
 });
+
+test("re-queueing for encryption waits for a running round, then goes before the next upload", async () => {
+  const calls: string[] = [];
+
+  let finish = () => {};
+
+  sync.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ pulled: 0 }))));
+
+  sync.mockImplementation(async () => (calls.push("sync"), { pulled: 0 }));
+
+  const encryptAll = vi.fn(async () => void calls.push("encryptAll"));
+
+  vi.mocked(createEngine).mockReturnValue({ sync, encryptAll } as unknown as ReturnType<typeof createEngine>);
+
+  const db = await testDb();
+
+  await startSync(db, onApplied);
+
+  await vi.advanceTimersByTimeAsync(0);
+
+  // A round is uploading: its `sent` must not drop the encrypted copies queued now.
+  await encryptionChanged(db);
+
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(encryptAll).not.toHaveBeenCalled();
+
+  finish();
+
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(calls).toEqual(["encryptAll", "sync"]);
+});

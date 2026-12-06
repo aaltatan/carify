@@ -129,8 +129,19 @@ export function createEngine({
   async function seal(envelopes: Envelope[]): Promise<Envelope[]> {
     const todo = envelopes.filter((e) => !e.encrypted && e.type !== "keyring");
 
-    if (!cipher || todo.length === 0 || (await status()) !== "ready") {
+    if (!cipher || todo.length === 0) {
       return envelopes;
+    }
+
+    const current = await status();
+
+    if (current === "off") {
+      return envelopes;
+    }
+
+    // A keyring can arrive mid-round (a pull before the snapshot): never upload plain text then.
+    if (current === "locked") {
+      throw new Locked();
     }
 
     const sealed = await cipher.encrypt(todo.map((e) => ({ text: e.payload, ad: sealedFor(e) })));

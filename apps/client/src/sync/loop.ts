@@ -49,6 +49,9 @@ let again = false;
 
 let failures = 0;
 
+/** Encryption was turned on or unlocked: the next round re-queues everything before it uploads. */
+let reencrypt = false;
+
 function schedule(ms: number) {
   clearTimeout(timer);
 
@@ -75,6 +78,13 @@ async function run() {
   let next = POLL_MS;
 
   try {
+    // Inside a round, so a concurrent upload's `sent` can't drop the encrypted copies queued here.
+    if (reencrypt) {
+      await engine.encryptAll();
+
+      reencrypt = false;
+    }
+
     const { pulled } = await engine.sync();
 
     failures = 0;
@@ -170,7 +180,7 @@ export async function startSync(db: Db, onApplied: () => void) {
 export async function encryptionChanged(db: Db) {
   await startSync(db, applied);
 
-  await engine?.encryptAll();
+  reencrypt = true;
 
   syncNow();
 }

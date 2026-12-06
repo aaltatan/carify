@@ -89,7 +89,13 @@ fn seal(key: &[u8; 32], plain: &[u8], ad: &[u8]) -> Result<Vec<u8>, String> {
 
     out.extend(
         XChaCha20Poly1305::new(key.into())
-            .encrypt(XNonce::from_slice(&nonce), Payload { msg: plain, aad: ad })
+            .encrypt(
+                XNonce::from_slice(&nonce),
+                Payload {
+                    msg: plain,
+                    aad: ad,
+                },
+            )
             .map_err(|_| "encrypt failed".to_string())?,
     );
 
@@ -196,7 +202,10 @@ pub async fn crypto_wrap(keys: State<'_, Keys>, passphrase: String) -> Result<St
 
 /// "off" (no keyring), "ready" (this device holds the keyring's key) or "locked".
 #[tauri::command]
-pub fn crypto_status(keys: State<'_, Keys>, keyring: Option<String>) -> Result<&'static str, String> {
+pub fn crypto_status(
+    keys: State<'_, Keys>,
+    keyring: Option<String>,
+) -> Result<&'static str, String> {
     let Some(keyring) = keyring else {
         return Ok("off");
     };
@@ -211,7 +220,11 @@ pub fn crypto_status(keys: State<'_, Keys>, keyring: Option<String>) -> Result<&
 
 /// Gets the master key out of the keyring with the passphrase and keeps it on this device.
 #[tauri::command]
-pub async fn crypto_unlock(keys: State<'_, Keys>, passphrase: String, keyring: String) -> Result<(), String> {
+pub async fn crypto_unlock(
+    keys: State<'_, Keys>,
+    passphrase: String,
+    keyring: String,
+) -> Result<(), String> {
     let keyring = parse(&keyring)?;
 
     let salt = unhex(&keyring.salt)?;

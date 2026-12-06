@@ -85,6 +85,18 @@ test("signing out keeps the data and forgets the encryption key", async () => {
   expect(invoke).toHaveBeenCalledWith("crypto_forget");
 });
 
+test("a failed sign-out still forgets the encryption key and shows signed out", async () => {
+  rust({ auth_sign_in: idToken({ sub: "a1" }), auth_sign_out: new Error("store unavailable") });
+
+  await signIn(db);
+
+  await expect(signOut()).rejects.toBe("store unavailable");
+
+  expect(invoke).toHaveBeenCalledWith("crypto_forget");
+
+  expect(isSignedIn()).toBe(false);
+});
+
 test("on start, the account shows only while Rust still holds a sign-in", async () => {
   await writeKey(db, "account", JSON.stringify({ id: "a1", name: "me@example.com" }));
 

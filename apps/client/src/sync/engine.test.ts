@@ -491,4 +491,32 @@ describe("sync engine", () => {
 
     expect(b.rows.has("c2")).toBe(false);
   });
+
+  it("a device that just received a keyring uploads no plaintext snapshot", async () => {
+    const w = world();
+
+    const a = w.device(A);
+
+    const b = w.device(B);
+
+    b.rows.set("c2", car("private on B"));
+
+    // B starts before encryption is on, so the keyring reaches it in a pull, not in its start.
+    await b.engine.sync();
+
+    a.rows.set("keyring", { type: "keyring", fields: { keyring: "K1" } });
+
+    a.keys.held = "K1";
+
+    await a.engine.sync();
+
+    // B's daily snapshot is due; the pull brings only the keyring, nothing B would fail to decrypt.
+    w.tick(DAYS_2);
+
+    await expect(b.engine.sync()).rejects.toThrow(Locked);
+
+    expect(b.rows.get("keyring")?.fields.keyring).toBe("K1");
+
+    expect(w.cloud.files.has(`snapshots/${B}.json`)).toBe(false);
+  });
 });
