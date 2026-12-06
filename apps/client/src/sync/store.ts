@@ -352,7 +352,8 @@ export function createSqliteStore(db: Db): Store {
     async state() {
       const raw = await readKey(db, "state");
 
-      return { ...DEFAULT_STATE, ...(raw ? SavedState.parse(JSON.parse(raw)) : {}) };
+      // A fresh `read`: pull mutates it, and a shared default would leak into the next fresh state.
+      return { ...DEFAULT_STATE, read: {}, ...(raw ? SavedState.parse(JSON.parse(raw)) : {}) };
     },
 
     async saveState(state) {

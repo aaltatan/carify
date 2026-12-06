@@ -328,6 +328,12 @@ describe("sqlite store", () => {
     expect(await deviceId(db)).toBe(id);
   });
 
+  it("a fresh state's read map is its own", async () => {
+    (await store.state()).read.other = 3;
+
+    expect((await store.state()).read).toEqual({});
+  });
+
   it("a saved keyring syncs as the keyring entity, and a remote one is saved", async () => {
     expect(await readKeyring(db)).toBeNull();
 
