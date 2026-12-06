@@ -101,6 +101,9 @@ gh release create "v$v" --title "Carify $v" --generate-notes `
 Remove-Item "Carify_$v.apk"
 ```
 
+6. In `README.md`, change the version and both file links in the **Download** table to the new
+   version, then commit and push.
+
 ## Documentation site
 
 <https://aaltatan.github.io/carify/> is the `docs/` folder of `main`, built by GitHub Pages
