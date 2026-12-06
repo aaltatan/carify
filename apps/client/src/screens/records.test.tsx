@@ -147,7 +147,13 @@ test("reports show the year total, categories, cost per km and efficiency", asyn
 
   expect(screen.getByText("$0.28")).toBeTruthy();
 
-  expect(screen.getByText("12.5 km/L")).toBeTruthy();
+  // The average, and January in the efficiency by month.
+  expect(screen.getAllByText("12.5 km/L")).toHaveLength(2);
+
+  // $100 for 80 litres.
+  expect(screen.getByText("Fuel price by month")).toBeTruthy();
+
+  expect(screen.getByText("$1.25 / L")).toBeTruthy();
 });
 
 test("a year without payments says so", async () => {
@@ -318,4 +324,38 @@ test("history filters by kind and shows each entry's details", async () => {
   fireEvent.click(screen.getByRole("button", { name: "All" }));
 
   expect(screen.getByText(/North/)).toBeTruthy();
+});
+
+test("reports for all cars add up every car, by car and over all time", async () => {
+  const db = await testDb();
+
+  const cars = new CarRepository(db);
+
+  const a = await cars.create({ make: "Toyota", model: "Corolla", year: 2019 });
+
+  const b = await cars.create({ make: "Kia", model: "Rio", year: 2020 });
+
+  const records = new RecordRepository(db);
+
+  const year = new Date().getFullYear();
+
+  await records.addExpense(a.id, { date: `${year}-01-10`, category: "tolls", amount_minor: 1000 });
+
+  await records.addExpense(b.id, { date: `${year}-02-10`, category: "parking", amount_minor: 2500 });
+
+  await records.addExpense(b.id, { date: `${year - 2}-02-10`, category: "parking", amount_minor: 500 });
+
+  await renderWithApp(<Reports />, db);
+
+  expect(await screen.findByText("$35.00")).toBeTruthy();
+
+  expect(screen.getByText("By car")).toBeTruthy();
+
+  expect(screen.getByText("Kia Rio")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "All time" }));
+
+  expect(await screen.findByText("$40.00")).toBeTruthy();
+
+  expect(screen.getByText("By year")).toBeTruthy();
 });

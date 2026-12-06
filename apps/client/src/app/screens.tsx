@@ -33,7 +33,7 @@ export function titleKey(screen: Screen): string {
   }
 }
 
-const carOf = (screen: Screen) => ("carId" in screen ? screen.carId : "");
+const carOf = (screen: Screen) => ("carId" in screen ? (screen.carId ?? "") : "");
 
 export const SCREENS: Record<Screen["name"], ComponentType<{ screen: Screen }>> = {
   garage: Garage,
@@ -43,7 +43,7 @@ export const SCREENS: Record<Screen["name"], ComponentType<{ screen: Screen }>> 
   profile: ({ screen }) => <Profile carId={carOf(screen)} />,
   history: ({ screen }) => <History carId={carOf(screen)} />,
   maintenance: ({ screen }) => <Maintenance carId={carOf(screen)} />,
-  reports: ({ screen }) => <Reports carId={carOf(screen)} />,
+  reports: ({ screen }) => (screen.name === "reports" ? <Reports carId={screen.carId} /> : null),
   log: ({ screen }) =>
     screen.name === "log" ? (
       <Log

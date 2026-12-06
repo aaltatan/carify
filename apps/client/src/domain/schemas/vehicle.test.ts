@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { averageFuelEfficiency, totalDistance } from '../records';
+import { averageFuelEfficiency, efficiencyByMonth, fuelPriceByMonth, totalDistance } from '../records';
 import { chargingLogSchema, expenseSchema, fuelLogSchema, serviceRecordSchema } from './records';
 import { vehicleProfileSchema } from './vehicle';
 
@@ -121,5 +121,32 @@ describe('care records', () => {
     expect(log.fuel_type).toBe('gasoline');
 
     expect(log.is_full_tank).toBe(true);
+  });
+});
+
+describe('fuel by month', () => {
+  test('efficiency falls in the month each full-tank stretch ended', () => {
+    const logs = [fuel('2026-01-01', 40, 1000), fuel('2026-01-20', 40, 1500), fuel('2026-03-05', 50, 2100)];
+
+    const months = efficiencyByMonth(logs, 2026);
+
+    expect(months[0]?.value).toBeCloseTo(12.5);
+
+    expect(months[1]).toBeNull();
+
+    expect(months[2]?.value).toBeCloseTo(12);
+  });
+
+  test('price per litre is the paid total of the month over its litres', () => {
+    const paid = (date: string, litres: number, minor: number) =>
+      fuelLogSchema.parse({ date, volume: { value: litres, unit: 'l' }, total_price_minor: minor });
+
+    const months = fuelPriceByMonth([paid('2026-02-01', 40, 6000), paid('2026-02-15', 20, 3600), paid('2025-02-01', 10, 900), fuel('2026-03-01', 30, 100)], 2026);
+
+    expect(months[1]).toBe(160);
+
+    expect(months[2]).toBeNull();
+
+    expect(months[0]).toBeNull();
   });
 });

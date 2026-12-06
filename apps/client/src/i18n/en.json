@@ -173,7 +173,14 @@
     "cost_per_km": "Cost per {{unit}}",
     "avg_efficiency": "Average fuel efficiency",
     "total": "Total",
-    "no_data": "No payments recorded for this period"
+    "no_data": "No payments recorded for this period",
+    "all_cars": "Reports for all cars",
+    "all_time": "All time",
+    "by_year": "By year",
+    "by_car": "By car",
+    "fuel_price": "Fuel price by month",
+    "efficiency_by_month": "Fuel efficiency by month",
+    "per_unit": "{{price}} / {{unit}}"
   },
   "settings": {
     "title": "Settings",

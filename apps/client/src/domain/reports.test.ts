@@ -59,7 +59,7 @@ test('cost per km', () => {
   expect(costPerKm(spends, 0)).toBeNull();
 });
 
-test('distance driven is the spread of readings inside the period', () => {
+test('distance driven counts from the last reading before the period', () => {
   const readings = [
     { date: '2025-12-20', km: 900 },
     { date: '2026-01-05', km: 1000 },
@@ -68,7 +68,11 @@ test('distance driven is the spread of readings inside the period', () => {
     { date: '2027-01-02', km: 9000 },
   ];
 
-  expect(distanceDriven(readings, '2026-01-01', '2026-12-31')).toBe(5000);
+  expect(distanceDriven(readings, '2026-01-01', '2026-12-31')).toBe(5100);
 
-  expect(distanceDriven(readings.slice(0, 2), '2026-01-01', '2026-12-31')).toBe(0);
+  expect(distanceDriven(readings.slice(0, 2), '2026-01-01', '2026-12-31')).toBe(100);
+
+  expect(distanceDriven(readings.slice(1, 2), '2026-01-01', '2026-12-31')).toBe(0);
+
+  expect(distanceDriven(readings)).toBe(8100);
 });

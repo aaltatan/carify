@@ -67,8 +67,12 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   **Service history sheet** saves a `.html` page with the car's services, their cost and the
   total: open it in any browser to print it or save it as PDF, for example when you sell the
   car. These files are for reading; to move data between devices use the backup or sync.
-- **Reports:** per car and per year: totals by month, category and service, cost per km, and
-  average fuel efficiency.
+- **Reports:** per car, for one year or **All time**: totals by month (by year for all time),
+  category and service, cost per km, and average fuel efficiency. For one car and one year you
+  also see the fuel price (per litre or gallon) and the fuel efficiency month by month. With two
+  or more cars, **Reports for all cars** on the garage adds them up, with a total per car
+  (archived cars are left out; fuel efficiency is per car only). The distance for cost per km
+  counts from your last reading before the period, so the drive into January counts too.
 - **Settings:** language (English / العربية), currency, units (distance, volume, tire pressure,
   temperature, fuel efficiency), the default warning distance (in km) and days for new items,
   this device's notification settings (see Notifications), backup, and Google Drive sync. Carify follows your device's light or dark theme.

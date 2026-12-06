@@ -83,7 +83,15 @@ export function Garage() {
             ))}
           </ul>
 
-          <div className="mt-4">{addCar}</div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {addCar}
+
+            {garage.length > 1 && (
+              <button className="btn btn-secondary" onClick={() => push({ name: "reports" })}>
+                {t("reports.all_cars")}
+              </button>
+            )}
+          </div>
         </>
       )}
 

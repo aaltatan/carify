@@ -7,7 +7,9 @@ export type Screen =
   | { name: "garage" }
   | { name: "newCar" }
   | { name: "settings" }
-  | { name: "car" | "profile" | "history" | "maintenance" | "reports"; carId: string }
+  | { name: "car" | "profile" | "history" | "maintenance"; carId: string }
+  /** Without a car: every car together. */
+  | { name: "reports"; carId?: string }
   | { name: "log"; carId: string; kind: RecordKind; recordId?: string; atPurchase?: LogPrefill };
 
 /** Opens the service form as "what was serviced at purchase", starting from the purchase date and odometer. */
