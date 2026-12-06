@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNav } from "../app/nav";
 import { type StoredRecord, toKm } from "../data/repositories/records";
 import { toSpends } from "../domain/reports";
 import { useT } from "../i18n";
@@ -24,6 +25,8 @@ function titleOf(record: StoredRecord, t: (key: string) => string): string {
 /** Every entry of the car, newest first; deleting is a soft delete, so a later sync can carry it. */
 export function History({ carId }: { carId: string }) {
   const { t, language } = useT();
+
+  const push = useNav((s) => s.push);
 
   const { records, prefs, afterWrite } = useApp();
 
@@ -71,6 +74,14 @@ export function History({ carId }: { carId: string }) {
                 </div>
 
                 {spend && <span className="num font-medium">{money(spend.amount_minor, prefs.currency, language)}</span>}
+
+                <button
+                  className="icon-btn text-muted hover:text-ink"
+                  aria-label={`${t("common.edit")}: ${titleOf(item, t)}, ${formatDate(item.date, language)}`}
+                  onClick={() => push({ name: "log", carId, kind: item.kind, recordId: item.id })}
+                >
+                  <Icon name="edit" />
+                </button>
 
                 <button
                   className="icon-btn text-muted hover:text-danger"

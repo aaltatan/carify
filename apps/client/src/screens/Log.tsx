@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { type LogPrefill, useNav } from "../app/nav";
-import type { RecordKind } from "../data/repositories/records";
+import type { StoredItem } from "../data/repositories/maintenance";
+import type { Reading, RecordKind, StoredRecord } from "../data/repositories/records";
 import { today } from "../domain/dates";
 import { EXPENSE_CATEGORIES, type ExpenseCategory, SERVICE_TYPES, type ServiceType } from "../domain/enums";
-import { toMinor } from "../domain/money";
+import { fromMinor, toMinor } from "../domain/money";
 import { parseLocaleNumber } from "../domain/numbers";
-import { units } from "../domain/units";
+import type { ChargingLog, Expense, FuelLog, ServiceRecord } from "../domain/schemas";
+import { type Quantity, units } from "../domain/units";
 import { useT } from "../i18n";
 import { useApp, useLoad } from "../providers/AppProvider";
 import { PREF_UNITS } from "../providers/prefs";
@@ -22,72 +24,95 @@ import {
 } from "../ui/fields";
 import { formatDistance } from "../ui/format";
 
-/** One form for every kind of entry; each asks for the odometer, which keeps "current km" fresh. */
-export function Log({ carId, kind, atPurchase }: { carId: string; kind: RecordKind; atPurchase?: LogPrefill }) {
+type Props = { carId: string; kind: RecordKind; recordId?: string; atPurchase?: LogPrefill };
+
+type Loaded = { currentKm: number | null; items: StoredItem[]; record: StoredRecord | null; covered: string[] | null };
+
+/** Any kind's data, read field by field to fill the form when an entry is edited. */
+type AnyData = Partial<ServiceRecord & FuelLog & ChargingLog & Expense & Reading>;
+
+const quantityText = (q: Quantity | undefined, unit: string): QuantityInput =>
+  q ? { text: String(q.value), unit: q.unit } : { text: "", unit };
+
+/** One form for every kind of entry, new or edited; each asks for the odometer, which keeps "current km" fresh. */
+export function Log({ carId, kind, recordId, atPurchase }: Props) {
+  const data = useLoad(
+    async (app): Promise<Loaded> => {
+      const record = recordId === undefined ? null : await app.records.get(recordId);
+
+      return {
+        currentKm: await app.records.currentKm(carId),
+        // Timed reminders are confirmed with Done, not covered by a service.
+        items: (await app.maintenance.list(carId)).filter((item) => item.schedule === null),
+        record,
+        covered: record?.kind === "service" ? await app.records.coveredItemIds(record.id) : null,
+      };
+    },
+    [carId, recordId],
+  );
+
+  if (data === undefined) {
+    return null;
+  }
+
+  return <LogForm carId={carId} kind={kind} atPurchase={atPurchase} data={data} />;
+}
+
+function LogForm({ carId, kind, atPurchase, data }: Omit<Props, "recordId"> & { data: Loaded }) {
   const { t, language } = useT();
 
   const back = useNav((s) => s.back);
 
   const { records, prefs, afterWrite } = useApp();
 
-  const data = useLoad(
-    // Timed reminders are confirmed with Done, not covered by a service.
-    async (app) => ({
-      currentKm: await app.records.currentKm(carId),
-      items: (await app.maintenance.list(carId)).filter((item) => item.schedule === null),
-    }),
-    [carId],
-  );
+  const { record } = data;
 
-  const [date, setDate] = useState(atPurchase?.date ?? today());
+  const d = (record?.data ?? {}) as AnyData;
 
-  const [odometer, setOdometer] = useState<QuantityInput>(
-    atPurchase?.odometer
-      ? { text: String(atPurchase.odometer.value), unit: atPurchase.odometer.unit }
-      : { text: "", unit: prefs.length },
-  );
+  const [date, setDate] = useState(d.date ?? atPurchase?.date ?? today());
 
-  const [serviceType, setServiceType] = useState<ServiceType>(atPurchase ? "other" : "oil_change");
+  const [odometer, setOdometer] = useState(quantityText(d.odometer ?? atPurchase?.odometer, prefs.length));
+
+  const [serviceType, setServiceType] = useState<ServiceType>(d.service_type ?? (atPurchase ? "other" : "oil_change"));
 
   // A purchase service starts with nothing ticked: the user says what it covered.
-  const [covered, setCovered] = useState<Set<string> | null>(atPurchase ? new Set() : null);
+  const [covered, setCovered] = useState<Set<string> | null>(data.covered ? new Set(data.covered) : atPurchase ? new Set() : null);
 
-  const [amount, setAmount] = useState("");
+  const paid = d.cost_minor ?? d.total_price_minor ?? d.amount_minor;
 
-  const [volume, setVolume] = useState<QuantityInput>({ text: "", unit: prefs.volume });
+  const [amount, setAmount] = useState(paid === undefined ? "" : String(fromMinor(paid, prefs.currency)));
 
-  const [energy, setEnergy] = useState<QuantityInput>({ text: "", unit: "kWh" });
+  const [volume, setVolume] = useState(quantityText(d.volume, prefs.volume));
 
-  const [full, setFull] = useState(true);
+  const [energy, setEnergy] = useState(quantityText(d.energy, "kWh"));
 
-  const [category, setCategory] = useState<ExpenseCategory>("parking");
+  const [full, setFull] = useState(d.is_full_tank ?? d.is_full_charge ?? true);
 
-  const [vendor, setVendor] = useState("");
+  const [category, setCategory] = useState<ExpenseCategory>(d.category ?? "parking");
 
-  const [parts, setParts] = useState("");
+  const [vendor, setVendor] = useState(d.performed_by ?? d.station ?? d.vendor ?? "");
 
-  const [description, setDescription] = useState(atPurchase ? t("maintenance.purchase_service") : "");
+  const [parts, setParts] = useState((d.parts_replaced ?? []).join(", "));
 
-  const [notes, setNotes] = useState("");
+  const [description, setDescription] = useState(d.description ?? (atPurchase ? t("maintenance.purchase_service") : ""));
+
+  const [notes, setNotes] = useState(d.notes ?? "");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [saving, setSaving] = useState(false);
 
-  if (data === undefined) {
-    return null;
-  }
-
   // Until the user ticks boxes themselves, a service covers the items of its own type.
   const coveredIds = covered ?? new Set(data.items.filter((i) => i.service_type === serviceType).map((i) => i.id));
 
-  const allCovered = data.items.length > 0 && coveredIds.size === data.items.length;
+  const allCovered = data.items.length > 0 && data.items.every((i) => coveredIds.has(i.id));
 
   const odometerValue = parseLocaleNumber(odometer.text);
 
   const odometerKm = odometerValue === null ? null : units.convert(odometerValue, "length", odometer.unit, "km");
 
-  const lower = odometerKm !== null && data.currentKm !== null && odometerKm < data.currentKm;
+  // An edited old entry is lower than today's reading by nature, so the typo warning is for new entries.
+  const lower = record === null && odometerKm !== null && data.currentKm !== null && odometerKm < data.currentKm;
 
   const save = async () => {
     const found: Record<string, string> = {};
@@ -112,75 +137,54 @@ export function Log({ carId, kind, atPurchase }: { carId: string; kind: RecordKi
 
     const base = { date, odometer: odo === undefined ? undefined : { value: odo, unit: odometer.unit } };
 
-    let write: () => Promise<string>;
+    let input: object;
 
     switch (kind) {
       case "service":
-        write = () =>
-          records.addService(
-            carId,
-            {
-              ...base,
-              service_type: serviceType,
-              cost_minor: minor,
-              performed_by: vendor.trim() || undefined,
-              parts_replaced: parts
-                .split(/[,،]/)
-                .map((p) => p.trim())
-                .filter(Boolean),
-              description,
-              notes,
-            },
-            [...coveredIds],
-          );
+        input = {
+          ...base,
+          service_type: serviceType,
+          cost_minor: minor,
+          performed_by: vendor.trim() || undefined,
+          parts_replaced: parts
+            .split(/[,،]/)
+            .map((p) => p.trim())
+            .filter(Boolean),
+          description,
+          notes,
+        };
 
         break;
 
-      case "fuel": {
-        const v = num("volume", volume.text, true);
-
-        write = () =>
-          records.addFuel(carId, {
-            ...base,
-            volume: { value: v, unit: volume.unit },
-            total_price_minor: minor,
-            station: vendor.trim() || undefined,
-            is_full_tank: full,
-          });
+      case "fuel":
+        input = {
+          ...base,
+          volume: { value: num("volume", volume.text, true), unit: volume.unit },
+          total_price_minor: minor,
+          station: vendor.trim() || undefined,
+          is_full_tank: full,
+        };
 
         break;
-      }
 
-      case "charging": {
-        const e = num("energy", energy.text, true);
-
-        write = () =>
-          records.addCharging(carId, {
-            ...base,
-            energy: { value: e, unit: energy.unit },
-            total_price_minor: minor,
-            station: vendor.trim() || undefined,
-            is_full_charge: full,
-          });
+      case "charging":
+        input = {
+          ...base,
+          energy: { value: num("energy", energy.text, true), unit: energy.unit },
+          total_price_minor: minor,
+          station: vendor.trim() || undefined,
+          is_full_charge: full,
+        };
 
         break;
-      }
 
       case "expense":
-        write = () =>
-          records.addExpense(carId, {
-            ...base,
-            category,
-            amount_minor: minor,
-            vendor: vendor.trim() || undefined,
-            description,
-            notes,
-          });
+        input = { ...base, category, amount_minor: minor, vendor: vendor.trim() || undefined, description, notes };
 
         break;
 
       default:
-        write = () => records.addReading(carId, base);
+        input = base;
     }
 
     setErrors(found);
@@ -191,10 +195,23 @@ export function Log({ carId, kind, atPurchase }: { carId: string; kind: RecordKi
       return;
     }
 
+    const add = {
+      service: () => records.addService(carId, input, [...coveredIds]),
+      fuel: () => records.addFuel(carId, input),
+      charging: () => records.addCharging(carId, input),
+      expense: () => records.addExpense(carId, input),
+      reading: () => records.addReading(carId, input),
+    };
+
     setSaving(true);
 
     try {
-      await write();
+      // Fields the form doesn't show (a v1 price per litre, say) are kept from the stored entry.
+      if (record !== null) {
+        await records.update(record.id, { ...record.data, ...input }, kind === "service" ? [...coveredIds] : undefined);
+      } else {
+        await add[kind]();
+      }
 
       await afterWrite();
 

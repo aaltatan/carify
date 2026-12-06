@@ -29,7 +29,7 @@ export function titleKey(screen: Screen): string {
     case "settings":
       return "settings.title";
     case "log":
-      return `log.${screen.kind}_title`;
+      return screen.recordId === undefined ? `log.${screen.kind}_title` : "log.edit_title";
   }
 }
 
@@ -44,5 +44,14 @@ export const SCREENS: Record<Screen["name"], ComponentType<{ screen: Screen }>> 
   history: ({ screen }) => <History carId={carOf(screen)} />,
   maintenance: ({ screen }) => <Maintenance carId={carOf(screen)} />,
   reports: ({ screen }) => <Reports carId={carOf(screen)} />,
-  log: ({ screen }) => (screen.name === "log" ? <Log key={screen.kind} carId={screen.carId} kind={screen.kind} atPurchase={screen.atPurchase} /> : null),
+  log: ({ screen }) =>
+    screen.name === "log" ? (
+      <Log
+        key={`${screen.kind}:${screen.recordId ?? ""}`}
+        carId={screen.carId}
+        kind={screen.kind}
+        recordId={screen.recordId}
+        atPurchase={screen.atPurchase}
+      />
+    ) : null,
 };

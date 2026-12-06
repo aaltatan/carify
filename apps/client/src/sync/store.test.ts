@@ -405,3 +405,25 @@ describe("fields added by a newer version (timed reminders)", () => {
     expect(fromEnvelope({ ...sent, type: "maintenanceItem" }).fields.doneAt).toEqual(expect.any(String));
   });
 });
+
+describe("an edited record", () => {
+  it("is recorded again after it was sent, so the edit syncs", async () => {
+    const carId = (await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2019 })).id;
+
+    const records = new RecordRepository(db);
+
+    const id = await records.addExpense(carId, { date: "2026-03-01", category: "tolls", amount_minor: 300 });
+
+    await scan();
+
+    await store.sent(await store.outbox());
+
+    await records.update(id, { date: "2026-03-01", category: "tolls", amount_minor: 450 });
+
+    await scan();
+
+    const [after] = (await store.outbox()).filter((e) => e.id === id);
+
+    expect(fromEnvelope({ ...after, type: "record" }).fields.amountMinor).toBe(450);
+  });
+});

@@ -160,7 +160,8 @@
     "category": "Category",
     "amount": "Amount",
     "vendor": "Paid to",
-    "lower_km_warning": "This is lower than the current reading ({{km}}). It will still be saved."
+    "lower_km_warning": "This is lower than the current reading ({{km}}). It will still be saved.",
+    "edit_title": "Edit entry"
   },
   "reports": {
     "title": "Reports",

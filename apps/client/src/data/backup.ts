@@ -7,7 +7,7 @@ import { calendarDate } from '../domain/schemas/common';
 import { units } from '../domain/units';
 import { vehicleProfileSchema } from '../domain/schemas';
 import type { Db, SqlValue } from './db';
-import { RECORD_SCHEMAS } from './repositories/records';
+import { AMOUNT_FIELD, RECORD_SCHEMAS } from './repositories/records';
 
 export const BACKUP_VERSION = 1;
 
@@ -31,8 +31,6 @@ const jsonOf = (schema: z.ZodType) =>
   }, 'invalid embedded json');
 
 type RecordData = { date: string; odometer?: { value: number; unit: string }; cost_minor?: number; total_price_minor?: number; amount_minor?: number };
-
-const AMOUNT_FIELD = { service: 'cost_minor', fuel: 'total_price_minor', charging: 'total_price_minor', expense: 'amount_minor', reading: null } as const;
 
 /** The query columns must say what data_json says, since reports and due dates read the columns. */
 const recordRow = z

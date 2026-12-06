@@ -256,3 +256,37 @@ test("a failure while recomputing reminders does not undo or repeat the save", a
 
   warn.mockRestore();
 });
+
+test("an entry opened from history is edited in place", async () => {
+  const db = await testDb();
+
+  const car = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2019 });
+
+  const records = new RecordRepository(db);
+
+  const id = await records.addExpense(car.id, { date: "2026-03-01", category: "tolls", amount_minor: 300, vendor: "Road" });
+
+  await renderWithApp(<History carId={car.id} />, db);
+
+  fireEvent.click(await screen.findByLabelText(/^Edit: Tolls/));
+
+  expect(useNav.getState().stack.at(-1)).toEqual({ name: "log", carId: car.id, kind: "expense", recordId: id });
+
+  cleanup();
+
+  await renderWithApp(<Log carId={car.id} kind="expense" recordId={id} />, db);
+
+  const amount = await screen.findByLabelText("Amount (USD)");
+
+  expect((amount as HTMLInputElement).value).toBe("3");
+
+  expect((screen.getByLabelText("Paid to") as HTMLInputElement).value).toBe("Road");
+
+  fireEvent.change(amount, { target: { value: "4.5" } });
+
+  fireEvent.click(screen.getByText("Save"));
+
+  await waitFor(async () => expect((await records.get(id))?.data).toMatchObject({ amount_minor: 450, vendor: "Road" }));
+
+  expect(await records.list(car.id)).toHaveLength(1);
+});

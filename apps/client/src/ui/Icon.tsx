@@ -22,6 +22,7 @@ const PATHS = {
   gauge: ["m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0"],
   trash: ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v5", "M14 11v5"],
   check: ["M20 6 9 17l-5-5"],
+  edit: ["M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

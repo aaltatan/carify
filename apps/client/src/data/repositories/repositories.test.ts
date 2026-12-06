@@ -328,3 +328,49 @@ test('an item needs an interval or a schedule, and a schedule this version canno
 
   expect((await maintenance.get(first.id))?.schedule).toBeNull();
 });
+
+test('updating a record rewrites its columns and data', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const id = await records.addFuel(car.id, { date: '2026-03-01', volume: { value: 40, unit: 'l' }, total_price_minor: 6000 });
+
+  await records.update(id, { date: '2026-03-02', volume: { value: 42, unit: 'l' }, odometer: km(51000), total_price_minor: 6300 });
+
+  const row = await db.getFirstAsync<{ date: string; odometer_value: number; amount_minor: number }>(
+    'SELECT date, odometer_value, amount_minor FROM records WHERE id = ?',
+    [id],
+  );
+
+  expect(row).toEqual({ date: '2026-03-02', odometer_value: 51000, amount_minor: 6300 });
+
+  expect((await records.get(id))?.data).toMatchObject({ volume: { value: 42 } });
+
+  expect(await records.currentKm(car.id)).toBe(51000);
+
+  await expect(records.update(id, { date: 'not a date' })).rejects.toThrow();
+});
+
+test('updating a service changes the items it covers and their due points', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const items = await maintenance.list(car.id);
+
+  const oil = items.find((i) => i.service_type === 'oil_change')!;
+
+  const air = items.find((i) => i.service_type === 'air_filter')!;
+
+  const id = await records.addService(car.id, { date: '2026-01-01', service_type: 'oil_change', odometer: km(10000) }, [oil.id]);
+
+  await records.update(id, { date: '2026-01-01', service_type: 'oil_change', odometer: km(10000) }, [air.id]);
+
+  expect(await records.coveredItemIds(id)).toEqual([air.id]);
+
+  expect(await maintenance.lastServiceFor(oil.id)).toBeNull();
+
+  expect(await maintenance.lastServiceFor(air.id)).toEqual({ date: '2026-01-01', km: 10000 });
+
+  // The unticked link is soft-deleted, never removed.
+  const links = await db.getAllAsync<{ deleted_at: string | null }>('SELECT deleted_at FROM service_items WHERE service_id = ?', [id]);
+
+  expect(links).toHaveLength(2);
+});

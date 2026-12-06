@@ -50,8 +50,11 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   fuel type uses: no charging for gasoline, diesel or plain hybrid cars, no fuel for electric
   ones. The current odometer is simply the highest reading you entered. A lower number than the
   current one still saves, after a warning.
-- **History:** every entry of a car, newest first. The bin icon on a row asks to confirm right
-  under that row, then deletes the entry.
+- **History:** every entry of a car, newest first. The pencil icon on a row opens the entry to
+  edit it: change any field and **Save**. For a service you can also change which schedule items
+  it covers, and their next due points move with it. The bin icon asks to confirm right under
+  that row, then deletes the entry. Edits sync like new entries; if two devices edit the same
+  field of one entry, the later edit wins.
 - **Reports:** per car and per year: totals by month, category and service, cost per km, and
   average fuel efficiency.
 - **Settings:** language (English / العربية), currency, units (distance, volume, tire pressure,
