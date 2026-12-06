@@ -57,6 +57,11 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   it covers, and their next due points move with it. The bin icon asks to confirm right under
   that row, then deletes the entry. Edits sync like new entries; if two devices edit the same
   field of one entry, the later edit wins.
+- **Export:** on the History screen, **Export CSV** saves every entry of the car to a `.csv`
+  file that Excel or Google Sheets opens (amounts as plain numbers, distances in your unit).
+  **Service history sheet** saves a `.html` page with the car's services, their cost and the
+  total: open it in any browser to print it or save it as PDF, for example when you sell the
+  car. These files are for reading; to move data between devices use the backup or sync.
 - **Reports:** per car and per year: totals by month, category and service, cost per km, and
   average fuel efficiency.
 - **Settings:** language (English / العربية), currency, units (distance, volume, tire pressure,

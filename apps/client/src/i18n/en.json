@@ -420,5 +420,17 @@
     "kind_charging": "Charging",
     "kind_expense": "Expenses",
     "kind_reading": "Km readings"
+  },
+  "export": {
+    "csv": "Export CSV",
+    "sheet": "Service history sheet",
+    "saved": "File saved.",
+    "failed": "The file could not be saved.",
+    "entry": "Entry",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "parts": "Parts replaced",
+    "sheet_title": "Service history",
+    "printed": "Printed"
   }
 }

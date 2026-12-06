@@ -1,30 +1,18 @@
 import { useState } from "react";
 import { useNav } from "../app/nav";
+import { fileDay, saveTextFile } from "../data/backupFiles";
 import { type RecordKind, type StoredRecord, toKm } from "../data/repositories/records";
+import { sheetHtml } from "../domain/export";
 import { toSpends } from "../domain/reports";
 import { useT } from "../i18n";
 import { useApp, useLoad } from "../providers/AppProvider";
 import { formatDate, formatDistance, formatQuantity, money } from "../ui/format";
 import { Icon } from "../ui/Icon";
+import { entriesCsv, entryTitle, serviceSheet } from "./entries";
 
 const KINDS: RecordKind[] = ["service", "fuel", "charging", "expense", "reading"];
 
 type T = (key: string, options?: Record<string, unknown>) => string;
-
-function titleOf(record: StoredRecord, t: T): string {
-  switch (record.kind) {
-    case "service":
-      return t(`service_type.${record.data.service_type}`);
-    case "expense":
-      return t(`expense_category.${record.data.category}`);
-    case "fuel":
-      return t("expense_category.fuel");
-    case "charging":
-      return t("expense_category.charging");
-    default:
-      return t("log.reading_title");
-  }
-}
 
 /** The second line of a row: who was paid, what it was, and how much fuel or energy. */
 function detailsOf(record: StoredRecord, language: string, t: T): string {
@@ -52,17 +40,35 @@ export function History({ carId }: { carId: string }) {
 
   const list = useLoad((app) => app.records.list(carId), [carId]);
 
+  const car = useLoad((app) => app.cars.get(carId), [carId]);
+
+  const [message, setMessage] = useState<{ text: string; error: boolean }>();
+
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const [kind, setKind] = useState<RecordKind | null>(null);
 
-  if (list === undefined) {
+  if (list === undefined || car === undefined) {
     return null;
   }
 
   if (list.length === 0) {
     return <p className="px-6 py-16 text-center text-muted">{t("reports.no_data")}</p>;
   }
+
+  const exportFile = async (name: string, extension: string, make: () => string) => {
+    try {
+      if (await saveTextFile(`${name}-${fileDay()}.${extension}`, [{ name, extensions: [extension] }], make)) {
+        setMessage({ text: t("export.saved"), error: false });
+      }
+    } catch (error) {
+      console.warn("export not saved", error);
+
+      setMessage({ text: t("export.failed"), error: true });
+    }
+  };
+
+  const fileName = car === null ? "carify" : `carify-${car.profile.make}-${car.profile.model}`.replace(/[^\p{L}\p{N}-]+/gu, "-");
 
   const present = KINDS.filter((k) => list.some((r) => r.kind === k));
 
@@ -73,6 +79,27 @@ export function History({ carId }: { carId: string }) {
 
   return (
     <div className="p-4 pb-12">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button className="btn btn-secondary" onClick={() => exportFile(fileName, "csv", () => entriesCsv(list, prefs, t))}>
+          {t("export.csv")}
+        </button>
+
+        {car !== null && list.some((r) => r.kind === "service") && (
+          <button
+            className="btn btn-secondary"
+            onClick={() => exportFile(`${fileName}-services`, "html", () => sheetHtml(serviceSheet(car, list, prefs, language, t)))}
+          >
+            {t("export.sheet")}
+          </button>
+        )}
+      </div>
+
+      {message && (
+        <p role="status" className={`-mt-2 mb-4 text-sm ${message.error ? "text-danger" : "text-ok"}`}>
+          {message.text}
+        </p>
+      )}
+
       {present.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t("history.filter")}>
           {[null, ...present].map((k) => (
@@ -95,7 +122,7 @@ export function History({ carId }: { carId: string }) {
             <li key={item.id} className="ps-4 pe-1">
               <div className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate">{titleOf(item, t)}</div>
+                  <div className="truncate">{entryTitle(item, t)}</div>
 
                   <div className="num text-sm text-muted">
                     {[
@@ -120,7 +147,7 @@ export function History({ carId }: { carId: string }) {
 
                 <button
                   className="icon-btn text-muted hover:text-ink"
-                  aria-label={`${t("common.edit")}: ${titleOf(item, t)}, ${formatDate(item.date, language)}`}
+                  aria-label={`${t("common.edit")}: ${entryTitle(item, t)}, ${formatDate(item.date, language)}`}
                   onClick={() => push({ name: "log", carId, kind: item.kind, recordId: item.id })}
                 >
                   <Icon name="edit" />
@@ -128,7 +155,7 @@ export function History({ carId }: { carId: string }) {
 
                 <button
                   className="icon-btn text-muted hover:text-danger"
-                  aria-label={`${t("common.delete")}: ${titleOf(item, t)}, ${formatDate(item.date, language)}`}
+                  aria-label={`${t("common.delete")}: ${entryTitle(item, t)}, ${formatDate(item.date, language)}`}
                   aria-expanded={deleting === item.id}
                   onClick={() => setDeleting(deleting === item.id ? null : item.id)}
                 >

@@ -5,20 +5,29 @@ import type { Db } from "./db";
 
 const FILTERS = [{ name: "Carify backup", extensions: ["json"] }];
 
-/** Asks where to save, then writes the backup. False if the user cancelled. */
-export async function saveBackupFile(db: Db): Promise<boolean> {
-  // Local YYYY-MM-DD (Swedish date format); toISOString is UTC, a day off around midnight here.
-  const day = new Date().toLocaleDateString("sv");
+/** Local YYYY-MM-DD (Swedish date format); toISOString is UTC, a day off around midnight here. */
+export const fileDay = () => new Date().toLocaleDateString("sv");
 
-  const path = await save({ defaultPath: `carify-backup-${day}.json`, filters: FILTERS });
+/** Asks where to save, then writes the text made by `make`. False if the user cancelled. */
+export async function saveTextFile(
+  defaultPath: string,
+  filters: { name: string; extensions: string[] }[],
+  make: () => Promise<string> | string,
+): Promise<boolean> {
+  const path = await save({ defaultPath, filters });
 
   if (!path) {
     return false;
   }
 
-  await writeTextFile(path, JSON.stringify(await exportBackup(db)));
+  await writeTextFile(path, await make());
 
   return true;
+}
+
+/** Asks where to save, then writes the backup. False if the user cancelled. */
+export async function saveBackupFile(db: Db): Promise<boolean> {
+  return saveTextFile(`carify-backup-${fileDay()}.json`, FILTERS, async () => JSON.stringify(await exportBackup(db)));
 }
 
 /** Asks for a backup file and returns its parsed JSON, unvalidated (importBackup validates); null if cancelled. */
