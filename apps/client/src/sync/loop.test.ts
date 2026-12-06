@@ -180,6 +180,25 @@ test("Drive's Retry-After wins over the back-off", async () => {
   expect(sync).toHaveBeenCalledTimes(2);
 });
 
+test("a round that raced a local edit runs again at once, without showing an error", async () => {
+  const states: string[] = [];
+
+  const unsubscribe = useSyncStatus.subscribe((s) => states.push(s.state));
+
+  sync.mockRejectedValueOnce(new Error("local_edit_raced"));
+
+  await start();
+
+  // Well under the 30 s poll and the 60 s back-off.
+  await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(2), { timeout: 100, interval: 1 });
+
+  unsubscribe();
+
+  expect(states).not.toContain("error");
+
+  expect(useSyncStatus.getState()).toMatchObject({ state: "idle", error: null });
+});
+
 test("being signed out stops the loop and says so", async () => {
   // Rust commands reject with a plain string.
   sync.mockRejectedValueOnce("signed_out");

@@ -108,14 +108,20 @@ async function run() {
       return;
     }
 
-    failures++;
+    // A local edit landed mid-round (engine's LocalEditRaced; matched by message like the cases above):
+    // go again at once, so its next round records the edit. Not a failure.
+    if (message === "local_edit_raced") {
+      again = true;
+    } else {
+      failures++;
 
-    // Offline or failing: back off to at most 5 minutes; Drive's Retry-After always wins.
-    next = e instanceof RetryLater ? e.seconds * 1000 : Math.min(POLL_MS * 2 ** failures, MAX_BACKOFF_MS);
+      // Offline or failing: back off to at most 5 minutes; Drive's Retry-After always wins.
+      next = e instanceof RetryLater ? e.seconds * 1000 : Math.min(POLL_MS * 2 ** failures, MAX_BACKOFF_MS);
 
-    useSyncStatus.setState({ state: "error", error: message });
+      useSyncStatus.setState({ state: "error", error: message });
 
-    void logError(`Sync failed: ${message}`);
+      void logError(`Sync failed: ${message}`);
+    }
   }
 
   running = false;

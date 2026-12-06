@@ -53,6 +53,13 @@ export class Locked extends Error {
   }
 }
 
+/** A local edit landed after this round recorded local changes; the next round records it, then applies. */
+export class LocalEditRaced extends Error {
+  constructor() {
+    super("local_edit_raced");
+  }
+}
+
 /** Ties a ciphertext to its entity, so storage can't move a payload to another one or flip `deleted`. */
 const sealedFor = (e: Envelope) => `${e.id}|${e.type}|${e.deleted}`;
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Db, newId, nowIso } from "../data/db";
 import { RECORD_SCHEMAS } from "../data/repositories/records";
-import type { Entry, Row, Store, SyncState } from "./engine";
+import { type Entry, LocalEditRaced, type Row, type Store, type SyncState } from "./engine";
 import { Envelope, knownFields, toEnvelope } from "./files";
 import type { EntityType } from "./merge";
 
@@ -165,6 +165,43 @@ export async function newestHlc(db: Db): Promise<string | null> {
   return z.object({ hlc: z.string().nullable() }).parse(row).hlc;
 }
 
+/** A table row as the sync fields it holds (the shape `rows()` reports). */
+function rowFields(type: TableType, raw: unknown): { id: string; fields: Record<string, unknown> } {
+  const row = TableRow.parse(raw);
+
+  const fields: Record<string, unknown> = {};
+
+  for (const [field, column] of Object.entries(COLUMNS[type].map)) {
+    fields[field] = BOOLEAN_FIELDS.has(field) ? row[column] === 1 : row[column];
+  }
+
+  return { id: row.id, fields };
+}
+
+/** Throws if the row was edited after this round recorded local changes: writing over it would lose the edit. */
+async function checkUnrecorded(db: Db, type: TableType, id: string) {
+  const raw = await db.getFirstAsync<unknown>(`SELECT * FROM ${COLUMNS[type].table} WHERE id = ?`, [id]);
+
+  const stored = await db.getFirstAsync<unknown>("SELECT id, type, doc FROM sync_entities WHERE id = ?", [id]);
+
+  if (raw === null && stored === null) {
+    return;
+  }
+
+  const doc = stored === null ? null : Doc.parse(JSON.parse(EntityRow.parse(stored).doc));
+
+  const current = raw === null ? null : rowFields(type, raw).fields;
+
+  const edited =
+    !doc ||
+    !current ||
+    Object.keys(COLUMNS[type].map).some((f) => JSON.stringify(current[f]) !== JSON.stringify(doc.fields[f] ?? null));
+
+  if (edited) {
+    throw new LocalEditRaced();
+  }
+}
+
 async function writeRow(db: Db, type: TableType, id: string, fields: Record<string, unknown>) {
   const { table, map } = COLUMNS[type];
 
@@ -236,18 +273,10 @@ export function createSqliteStore(db: Db): Store {
       const rows = new Map<string, Row>();
 
       for (const type of TABLE_TYPES) {
-        const { table, map } = COLUMNS[type];
+        for (const raw of await db.getAllAsync<unknown>(`SELECT * FROM ${COLUMNS[type].table}`, [])) {
+          const { id, fields } = rowFields(type, raw);
 
-        for (const raw of await db.getAllAsync<unknown>(`SELECT * FROM ${table}`, [])) {
-          const row = TableRow.parse(raw);
-
-          const fields: Record<string, unknown> = {};
-
-          for (const [field, column] of Object.entries(map)) {
-            fields[field] = BOOLEAN_FIELDS.has(field) ? row[column] === 1 : row[column];
-          }
-
-          rows.set(row.id, { type, fields });
+          rows.set(id, { type, fields });
         }
       }
 
@@ -320,6 +349,10 @@ export function createSqliteStore(db: Db): Store {
           // Tables first, entity copy second. A tombstone (`deleted`) leaves the tables alone: Carify
           // deletes softly through `deletedAt`, and rows are never removed on apply.
           if (!deleted) {
+            if (type !== "settings" && type !== "keyring") {
+              await checkUnrecorded(tx, type, id);
+            }
+
             await writeFields(tx, type, id, fields);
           }
 
