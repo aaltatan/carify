@@ -20,7 +20,9 @@
   (cents); quantities keep their unit and display in the user's preferred unit.
 - **Reports:** totals per month/year/category, cost per km, fuel efficiency.
 - **Notifications:** Android schedules them as local notifications. Desktop checks on start and
-  hourly. `notification_log` (what was already notified) is per device.
+  hourly. `notification_log` (what was already notified) is per device. km due points get an
+  estimated date from the driving rate that can schedule "due soon" ([ADR 0008](docs/decisions/0008-estimated-due-dates.md)),
+  and a car with km items gets a "update the km" reminder after `km_nudge_days` without a reading.
 - **Arabic first-class:** Arabic/English UI, full RTL layout, bundled Arabic font.
 - **Offline first:** every device works fully offline and syncs in the background when Drive is
   reachable. Deleting is always soft (`deletedAt`); the app never hard-deletes rows.
@@ -50,7 +52,7 @@ carify/
 ├── README.md
 ├── docs/
 │   ├── user-guide.md          # how to use the app, moving from v1, "Before first use"
-│   ├── decisions/             # ADRs (0001-0007)
+│   ├── decisions/             # ADRs (0001-0008)
 │   ├── sync-protocol.md       # full sync details; keep in step with §6
 │   ├── google-drive-setup.md  # register the app with Google (OAuth clients)
 │   ├── stack-primer.md        # what each technology is (for a non-expert owner)
@@ -90,7 +92,8 @@ carify/
   amounts are stored without a currency, so two devices with different currencies would mix them.
 - **Backup import** only works while signed out. v1 backups import.
 - **Synced settings** are `SYNCED_SETTINGS` in `src/sync/store.ts` (currency, units, `soon_km`,
-  `soon_days`). `language` stays per device. `notification_log`, `outbox`, `sync_entities` and
+  `soon_days`). `language` and the notification settings (`notify_time`, `doc_lead_days`,
+  `km_nudge_days`) stay per device. `notification_log`, `outbox`, `sync_entities` and
   `sync_state` are device-local and never in a payload.
 
 ## 5. Sync protocol (summary)

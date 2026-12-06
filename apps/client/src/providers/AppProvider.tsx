@@ -43,6 +43,9 @@ const SETTING_OF: Record<keyof Prefs, SettingKey> = {
   fuel_efficiency: "unit.fuel_efficiency",
   soon_km: "soon_km",
   soon_days: "soon_days",
+  notify_time: "notify_time",
+  doc_lead_days: "doc_lead_days",
+  km_nudge_days: "km_nudge_days",
 };
 
 async function loadPrefs(settings: SettingsRepository): Promise<Prefs> {
@@ -60,6 +63,9 @@ async function loadPrefs(settings: SettingsRepository): Promise<Prefs> {
     fuel_efficiency: await get("fuel_efficiency"),
     soon_km: Number(await get("soon_km")),
     soon_days: Number(await get("soon_days")),
+    notify_time: await get("notify_time"),
+    doc_lead_days: Number(await get("doc_lead_days")),
+    km_nudge_days: Number(await get("km_nudge_days")),
   };
 }
 

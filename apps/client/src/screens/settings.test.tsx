@@ -139,3 +139,21 @@ test("reminder fields follow prefs a sync brought in, unless being edited", asyn
 
   expect(days.value).toBe("45");
 });
+
+test("the notification time and days are saved on this device", async () => {
+  const db = await testDb();
+
+  await renderWithApp(<Settings />, db);
+
+  fireEvent.change(await screen.findByLabelText("Notify at"), { target: { value: "18:30" } });
+
+  fireEvent.change(screen.getByLabelText("Remind to update the km after (days)"), { target: { value: "0" } });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  const settings = new SettingsRepository(db);
+
+  await waitFor(async () => expect(await settings.get("notify_time", "")).toBe("18:30"));
+
+  expect(await settings.get("km_nudge_days", "")).toBe("0");
+});

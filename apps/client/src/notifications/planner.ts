@@ -1,7 +1,7 @@
 import { addDays } from '../domain/dates';
 import { type DueResult, isDue } from '../domain/maintenance/due';
 
-export const NOTIFY_TIME = 'T09:00';
+export const NOTIFY_TIME = '09:00';
 
 export const DOC_LEAD_DAYS = 30;
 
@@ -11,7 +11,14 @@ export type Due = DueResult & { id: string; item: string; car: string; soonDays:
 /** An insurance or registration expiry date. */
 export type DocDue = { id: string; item: string; car: string; date: string };
 
-export type Notice = { key: string; status: 'soon' | 'overdue'; item: string; car: string };
+/** A reminder to enter the km: `item` is the whole message, shown from `date` on. */
+export type Nudge = { id: string; item: string; car: string; date: string };
+
+/** `plain`: `item` is the whole title, not an item that is due. */
+export type Notice = { key: string; status: 'soon' | 'overdue'; item: string; car: string; plain?: true };
+
+/** `time`: local 'HH:mm' scheduled notices fire at; `docLeadDays`: how early paperwork warns. */
+export type PlanOptions = { time?: string; docLeadDays?: number; nudges?: Nudge[] };
 
 export type Plan = { now: Notice[]; scheduled: { notice: Notice; at: string }[] };
 
@@ -25,7 +32,13 @@ export function noticeKey(due: Pick<Due, 'id' | 'dueDate' | 'dueKm'>, status: No
  * ('YYYY-MM-DDTHH:mm') it was shown or is scheduled for; a key counts as delivered only once
  * that time has passed, so cancelling and rescheduling never drops a pending reminder.
  */
-export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<string, string>, now: string): Plan {
+export function planNotifications(
+  dues: Due[],
+  docs: DocDue[],
+  log: ReadonlyMap<string, string>,
+  now: string,
+  { time = NOTIFY_TIME, docLeadDays = DOC_LEAD_DAYS, nudges = [] }: PlanOptions = {},
+): Plan {
   const plan: Plan = { now: [], scheduled: [] };
 
   const today = now.slice(0, 10);
@@ -45,7 +58,7 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
     car: d.car,
   });
 
-  const schedule = (n: Notice, day: string, at = `${day}${NOTIFY_TIME}`) => {
+  const schedule = (n: Notice, day: string, at = `${day}T${time}`) => {
     if (at > now && !shownNow.has(n.key)) {
       plan.scheduled.push({ notice: n, at });
     }
@@ -97,7 +110,7 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
       continue;
     }
 
-    const remindOn = addDays(doc.date, -DOC_LEAD_DAYS);
+    const remindOn = addDays(doc.date, -docLeadDays);
 
     if (remindOn <= today) {
       showNow(notice(d, 'soon'));
@@ -106,6 +119,16 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
     }
 
     schedule(notice(d, 'overdue'), doc.date);
+  }
+
+  for (const nudge of nudges) {
+    const n = { ...notice({ ...nudge, dueDate: nudge.date, dueKm: null }, 'soon'), plain: true as const };
+
+    if (nudge.date <= today) {
+      showNow(n);
+    } else {
+      schedule(n, nudge.date);
+    }
   }
 
   return plan;

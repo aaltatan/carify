@@ -9,9 +9,11 @@ import {
 import type { Db } from "../data/db";
 import { CarRepository, carName } from "../data/repositories/cars";
 import { MaintenanceRepository } from "../data/repositories/maintenance";
-import { nowLocal } from "../domain/dates";
+import { SettingsRepository } from "../data/repositories/settings";
+import { addDays, nowLocal } from "../domain/dates";
+import { DEFAULT_PREFS } from "../providers/prefs";
 import i18n from "../i18n";
-import { type DocDue, type Due, type Notice, planNotifications } from "./planner";
+import { type DocDue, type Due, type Notice, type Nudge, type PlanOptions, planNotifications } from "./planner";
 
 export type { Notice };
 
@@ -26,7 +28,7 @@ export type Sender = {
 export type Notifier = { reschedule(): Promise<void> };
 
 const content = (n: Notice) => ({
-  title: i18n.t(n.status === "soon" ? "notifications.soon_title" : "notifications.overdue_title", { item: n.item }),
+  title: n.plain ? n.item : i18n.t(n.status === "soon" ? "notifications.soon_title" : "notifications.overdue_title", { item: n.item }),
   body: n.car,
 });
 
@@ -68,8 +70,16 @@ export async function ensurePermission(): Promise<boolean> {
   return (await isPermissionGranted()) || (await requestPermission()) === "granted";
 }
 
-async function collect(db: Db, now: string): Promise<{ dues: Due[]; docs: DocDue[] }> {
+async function collect(db: Db, now: string): Promise<{ dues: Due[]; docs: DocDue[]; options: PlanOptions }> {
   const maintenance = new MaintenanceRepository(db);
+
+  const settings = new SettingsRepository(db);
+
+  const setting = async (key: "notify_time" | "doc_lead_days" | "km_nudge_days") => settings.get(key, String(DEFAULT_PREFS[key]));
+
+  const nudgeDays = Number(await setting("km_nudge_days"));
+
+  const nudges: Nudge[] = [];
 
   const dues: Due[] = [];
 
@@ -78,7 +88,16 @@ async function collect(db: Db, now: string): Promise<{ dues: Due[]; docs: DocDue
   for (const car of await new CarRepository(db).list()) {
     const name = carName(car.profile);
 
-    for (const item of await maintenance.dueList(car.id, now.slice(0, 10), now.slice(11))) {
+    const items = await maintenance.dueList(car.id, now.slice(0, 10), now.slice(11));
+
+    // Only a car with km-based items needs fresh km readings to tell when they are due.
+    const last = nudgeDays > 0 && items.some((item) => item.interval_km !== null && item.schedule === null) ? await maintenance.latestKm(car.id, "DESC") : null;
+
+    if (last !== null) {
+      nudges.push({ id: `${car.id}:km`, item: i18n.t("notifications.km_nudge"), car: name, date: addDays(last.date, nudgeDays) });
+    }
+
+    for (const item of items) {
       // Unknown history (a used car's unlogged item) has no due point to notify about.
       if (item.status === "unknown") {
         continue;
@@ -119,7 +138,11 @@ async function collect(db: Db, now: string): Promise<{ dues: Due[]; docs: DocDue
     }
   }
 
-  return { dues, docs };
+  return {
+    dues,
+    docs,
+    options: { time: await setting("notify_time"), docLeadDays: Number(await setting("doc_lead_days")), nudges },
+  };
 }
 
 /** Recomputes every car's reminders: shows what is due, schedules the future ones. Runs one at a time. */
@@ -139,11 +162,11 @@ export function createNotifier(app: { db: Db; sender: Sender; now?: () => string
   async function run() {
     const now = clock();
 
-    const { dues, docs } = await collect(db, now);
+    const { dues, docs, options } = await collect(db, now);
 
     const rows = await db.getAllAsync<{ key: string; sent_at: string }>("SELECT key, sent_at FROM notification_log", []);
 
-    const plan = planNotifications(dues, docs, new Map(rows.map((r) => [r.key, r.sent_at])), now);
+    const plan = planNotifications(dues, docs, new Map(rows.map((r) => [r.key, r.sent_at])), now, options);
 
     await sender.cancelAll();
 

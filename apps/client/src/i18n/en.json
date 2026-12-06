@@ -196,14 +196,20 @@
     "import_failed": "This file is not a valid Carify backup. Nothing was changed.",
     "import_signed_in": "Sign out of sync to import a backup.",
     "import_cloud_first": "If your data is already in Google Drive, sign in first and let it sync. Import a backup only after that: sign out, import, then sign in again.",
-    "currency_signed_in": "Sign out of sync to change the currency."
+    "currency_signed_in": "Sign out of sync to change the currency.",
+    "notifications": "Notifications on this device",
+    "notify_time": "Notify at",
+    "doc_lead_days": "Warn before insurance and registration expire (days)",
+    "km_nudge_days": "Remind to update the km after (days)",
+    "notifications_hint": "Set the km reminder to 0 to turn it off. These stay on this device."
   },
   "notifications": {
     "channel": "Maintenance",
     "soon_title": "{{item}} due soon",
     "overdue_title": "{{item}} is due",
     "insurance": "Insurance renewal",
-    "registration": "Registration renewal"
+    "registration": "Registration renewal",
+    "km_nudge": "Time to update the km"
   },
   "status": {
     "ok": "OK",

@@ -9,7 +9,7 @@ import { type Language, useT } from "../i18n";
 import { useApp } from "../providers/AppProvider";
 import { PREF_UNITS, type PrefUnitKey } from "../providers/prefs";
 import { isSignedIn, useAccount } from "../sync/account";
-import { NumberField, SelectField, TextField } from "../ui/fields";
+import { NumberField, SelectField, TextField, TimeField } from "../ui/fields";
 import { Icon } from "../ui/Icon";
 import { SyncSection } from "./SyncSection";
 
@@ -40,6 +40,13 @@ export function Settings() {
 
   const [soonDays, setSoonDays] = useState(String(prefs.soon_days));
 
+  // Device-local, so no sync can change them under the user.
+  const [notifyTime, setNotifyTime] = useState(prefs.notify_time);
+
+  const [docDays, setDocDays] = useState(String(prefs.doc_lead_days));
+
+  const [nudgeDays, setNudgeDays] = useState(String(prefs.km_nudge_days));
+
   // Prefs a sync brought in replace the fields, except one the user has changed and not saved yet.
   const [seeded, setSeeded] = useState({ km: prefs.soon_km, days: prefs.soon_days });
 
@@ -55,7 +62,7 @@ export function Settings() {
     }
   }
 
-  const [errors, setErrors] = useState<{ currency?: string; reminders?: string }>({});
+  const [errors, setErrors] = useState<{ currency?: string; reminders?: string; notifications?: string }>({});
 
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
 
@@ -75,14 +82,22 @@ export function Settings() {
 
     const days = parseLocaleNumber(soonDays);
 
+    const lead = parseLocaleNumber(docDays);
+
+    const nudge = parseLocaleNumber(nudgeDays);
+
     const found = {
       currency: isCurrency(code) ? undefined : t("settings.invalid_currency"),
       reminders: km === null || days === null || km < 0 || days < 0 ? t("common.invalid") : undefined,
+      notifications:
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(notifyTime) || lead === null || nudge === null || lead < 0 || nudge < 0
+          ? t("common.invalid")
+          : undefined,
     };
 
     setErrors(found);
 
-    if (found.currency || found.reminders || km === null || days === null) {
+    if (found.currency || found.reminders || found.notifications || km === null || days === null || lead === null || nudge === null) {
       return;
     }
 
@@ -96,6 +111,15 @@ export function Settings() {
     await setPref("soon_km", Math.round(km));
 
     await setPref("soon_days", Math.round(days));
+
+    await setPref("notify_time", notifyTime);
+
+    await setPref("doc_lead_days", Math.round(lead));
+
+    await setPref("km_nudge_days", Math.round(nudge));
+
+    // Reminders already handed to the OS move to the new time and lead days.
+    await afterWrite();
 
     setSaved(true);
   };
@@ -194,6 +218,18 @@ export function Settings() {
 
           <NumberField label={t("maintenance.soon_days")} value={soonDays} onChange={edit(setSoonDays)} />
         </div>
+
+        <h2 className={`${heading} mt-6`}>{t("settings.notifications")}</h2>
+
+        <div className="grid items-end gap-x-3 sm:grid-cols-3">
+          <TimeField label={t("settings.notify_time")} value={notifyTime} onChange={edit(setNotifyTime)} />
+
+          <NumberField label={t("settings.doc_lead_days")} value={docDays} onChange={edit(setDocDays)} error={errors.notifications} />
+
+          <NumberField label={t("settings.km_nudge_days")} value={nudgeDays} onChange={edit(setNudgeDays)} />
+        </div>
+
+        <p className="-mt-2 mb-4 text-sm text-muted">{t("settings.notifications_hint")}</p>
 
         <div className="flex items-center gap-3">
           <button className="btn btn-primary" onClick={save}>

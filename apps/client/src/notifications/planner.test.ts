@@ -173,3 +173,28 @@ test('an estimate earlier than the due date brings due soon forward', () => {
     ['overdue', '2026-12-01T09:00'],
   ]);
 });
+
+test('scheduled notices fire at the chosen time, and paperwork warns the chosen days early', () => {
+  const doc: DocDue = { id: 'car:insurance', item: 'Insurance', car: 'Corolla', date: '2026-09-10' };
+
+  const plan = planNotifications([due({ dueDate: '2026-07-31' })], [doc], new Map(), TODAY, { time: '18:30', docLeadDays: 10 });
+
+  expect(plan.scheduled.map((s) => s.at)).toEqual([
+    '2026-07-01T18:30',
+    '2026-07-31T18:30',
+    '2026-08-31T18:30',
+    '2026-09-10T18:30',
+  ]);
+});
+
+test('a km nudge shows once its day has come, else is scheduled, with its own text as the title', () => {
+  const nudge = (date: string) => ({ id: 'car:km', item: 'Time to update the km', car: 'Corolla', date });
+
+  const past = planNotifications([], [], new Map(), TODAY, { nudges: [nudge('2026-05-20')] });
+
+  expect(past.now).toEqual([{ key: 'car:km:soon:2026-05-20:', status: 'soon', item: 'Time to update the km', car: 'Corolla', plain: true }]);
+
+  const coming = planNotifications([], [], new Map(), TODAY, { nudges: [nudge('2026-06-20')] });
+
+  expect(coming.scheduled.map((s) => s.at)).toEqual(['2026-06-20T09:00']);
+});

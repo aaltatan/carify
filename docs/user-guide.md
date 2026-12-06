@@ -71,11 +71,16 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   average fuel efficiency.
 - **Settings:** language (English / العربية), currency, units (distance, volume, tire pressure,
   temperature, fuel efficiency), the default warning distance (in km) and days for new items,
-  backup, and Google Drive sync. Carify follows your device's light or dark theme.
+  this device's notification settings (see Notifications), backup, and Google Drive sync. Carify follows your device's light or dark theme.
 - **Notifications:** Android shows a notification when an item becomes due soon or overdue, even
   when the app is closed (the first time, it asks you to allow notifications). On Windows, Carify
   checks when it starts and then every hour while it's running. Each device keeps its own record
   of what it has already told you, so a second device may notify you again once.
+  In Settings → **Notifications on this device** you choose the time scheduled notifications
+  come (**Notify at**, 09:00 at first), how many days before an insurance or registration expiry
+  to warn (30 at first), and after how many days without a km reading Carify reminds you to enter
+  one (30 at first; 0 turns it off). That reminder only comes for a car with items due by km.
+  These three stay on the device they were set on: the phone and the PC can differ.
 
 ## Set the currency first
 
@@ -122,7 +127,7 @@ open (**Sync now** does it at once). To add another device, install Carify there
 the **same Google account**. Everything is stored per record, so edits made on two devices at the
 same time merge field by field; if both changed the same field, the later change wins.
 
-What stays on each device: the language, the record of what was already notified, and the sync
+What stays on each device: the language, the notification time and days, the record of what was already notified, and the sync
 bookkeeping. The currency, units and the default warning distance and days are shared.
 
 If you see "You were signed out", Google ended the sign-in (a project in *Testing* mode does this

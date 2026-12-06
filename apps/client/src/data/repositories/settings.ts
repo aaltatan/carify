@@ -9,7 +9,11 @@ export type SettingKey =
   | 'unit.temperature'
   | 'unit.fuel_efficiency'
   | 'soon_km'
-  | 'soon_days';
+  | 'soon_days'
+  // Device-local, never synced: each device notifies on its own.
+  | 'notify_time'
+  | 'doc_lead_days'
+  | 'km_nudge_days';
 
 export class SettingsRepository {
   constructor(private readonly db: Db) {}

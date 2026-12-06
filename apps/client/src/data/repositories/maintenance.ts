@@ -267,7 +267,8 @@ export class MaintenanceRepository {
     return rows.map((row) => ({ date: row.date, km: toKm(row) }));
   }
 
-  private async latestKm(carId: string, order: 'ASC' | 'DESC'): Promise<Anchor | null> {
+  /** The car's last (DESC) or first (ASC) odometer reading by date, in km. */
+  async latestKm(carId: string, order: 'ASC' | 'DESC'): Promise<Anchor | null> {
     const row = await this.db.getFirstAsync<{ date: string; odometer_value: number; odometer_unit: string }>(
       `SELECT date, odometer_value, odometer_unit FROM records
        WHERE car_id = ? AND deleted_at IS NULL AND odometer_value IS NOT NULL

@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { CarRepository } from "../data/repositories/cars";
 import { RecordRepository } from "../data/repositories/records";
+import { SettingsRepository } from "../data/repositories/settings";
 import { testDb } from "../test/render";
 import { createNotifier, type Sender } from "./notifier";
 
@@ -128,4 +129,36 @@ test("archived cars are not notified", async () => {
   expect(sender.now).not.toHaveBeenCalled();
 
   expect(sender.schedule).not.toHaveBeenCalled();
+});
+
+test("a car with km items is nudged after the chosen days without a reading, at the chosen time", async () => {
+  const db = await testDb();
+
+  await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2019 });
+
+  const car = (await new CarRepository(db).list())[0];
+
+  await new RecordRepository(db).addReading(car.id, { date: "2026-05-01", odometer: { value: 1000, unit: "km" } });
+
+  const settings = new SettingsRepository(db);
+
+  await settings.set("km_nudge_days", "45");
+
+  await settings.set("notify_time", "07:15");
+
+  const sender = fakeSender();
+
+  await createNotifier({ db, sender, now: () => "2026-06-01T08:00" }).reschedule();
+
+  const nudge = sender.schedule.mock.calls.find(([n]) => n.plain);
+
+  expect(nudge?.[1]).toBe("2026-06-15T07:15");
+
+  await settings.set("km_nudge_days", "0");
+
+  sender.schedule.mockClear();
+
+  await createNotifier({ db, sender, now: () => "2026-06-01T08:00" }).reschedule();
+
+  expect(sender.schedule.mock.calls.some(([n]) => n.plain)).toBe(false);
 });
