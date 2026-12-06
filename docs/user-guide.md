@@ -57,6 +57,11 @@ Importing is only allowed while signed out, because an import while syncing coul
 half-restored state to your other devices. Do the import on **one** device and let sync carry it
 to the others.
 
+**If your data is already in Google Drive** (another device synced it), sign in first and let it
+sync, and import a backup only after that. On a device's first sync, data already on the device
+wins over the cloud copy field by field, so an older backup imported first would overwrite newer
+edits from your other devices. To import later: sign out, import, then sign in again.
+
 ## Sign in and sync
 
 Settings → Google Drive sync → **Sign in with Google**. Your browser opens; sign in, then come
@@ -91,6 +96,10 @@ Credential Manager / the Android Keystore on your devices.
 Settings → **Export backup** saves everything to one `.json` file; **Import backup** reads one
 back (it adds and updates, never deletes, and only while signed out). Export a backup now and
 then: it's the safety net if a phone is lost before it ever synced.
+
+If your data is already in Google Drive, sign in and let it sync before you import anything (see
+[Moving from v1](#moving-from-v1) for why). To import on a device that syncs: sign out, import, then
+sign in again.
 
 ## Before first use (owner's to-do list)
 
