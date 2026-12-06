@@ -7,7 +7,7 @@ import { toSpends, totalsByMonth } from "../domain/reports";
 import { useT } from "../i18n";
 import { useNav } from "../app/nav";
 import { useApp, useLoad } from "../providers/AppProvider";
-import { formatDate, formatDistance, money } from "../ui/format";
+import { dueText, formatDistance, money } from "../ui/format";
 import { Icon, type IconName } from "../ui/Icon";
 
 const DUE_SHOWN = 5;
@@ -119,16 +119,7 @@ export function CarHome({ carId }: { carId: string }) {
                   <span className="min-w-0">
                     <span className="block">{item.name || t(`service_type.${item.service_type}`)}</span>
 
-                    <span className="num block text-sm text-muted">
-                      {[
-                        item.dueKm !== null
-                          ? t("maintenance.due_at_km", { km: formatDistance(item.dueKm, prefs.length, language, t) })
-                          : null,
-                        item.dueDate !== null ? t("maintenance.due_on", { date: formatDate(item.dueDate, language) }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+                    <span className="num block text-sm text-muted">{dueText(item, prefs.length, language, t)}</span>
                   </span>
 
                   {item.schedule === null && (

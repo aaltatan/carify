@@ -7,6 +7,7 @@ import {
   DEFAULT_SOON_DAYS,
   DEFAULT_SOON_KM,
   type DueResult,
+  kmPerDay,
   type MaintenanceItem,
   maintenanceItemSchema,
 } from '../../domain/maintenance/due';
@@ -165,6 +166,8 @@ export class MaintenanceRepository {
 
     const purchase = await this.purchaseAnchor(carId);
 
+    const perDay = kmPerDay(await this.readings(carId), today);
+
     const result: DueItem[] = [];
 
     for (const item of items) {
@@ -187,7 +190,7 @@ export class MaintenanceRepository {
       );
 
       const due: DueResult =
-        anchor === null ? { status: 'unknown', dueKm: null, dueDate: null } : computeDue(item, anchor, currentKm?.km ?? null, today);
+        anchor === null ? { status: 'unknown', dueKm: null, dueDate: null } : computeDue(item, anchor, currentKm?.km ?? null, today, perDay);
 
       result.push({ ...item, ...due });
     }
@@ -252,6 +255,16 @@ export class MaintenanceRepository {
           : toKm({ date: row.date, odometer_value: row.odometer_value, odometer_unit: row.odometer_unit ?? 'km' }),
       cost_minor: row.amount_minor,
     }));
+  }
+
+  /** Every odometer reading of the car, in km. */
+  private async readings(carId: string): Promise<{ date: string; km: number }[]> {
+    const rows = await this.db.getAllAsync<{ date: string; odometer_value: number; odometer_unit: string }>(
+      'SELECT date, odometer_value, odometer_unit FROM records WHERE car_id = ? AND deleted_at IS NULL AND odometer_value IS NOT NULL',
+      [carId],
+    );
+
+    return rows.map((row) => ({ date: row.date, km: toKm(row) }));
   }
 
   private async latestKm(carId: string, order: 'ASC' | 'DESC'): Promise<Anchor | null> {

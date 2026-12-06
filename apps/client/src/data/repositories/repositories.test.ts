@@ -374,3 +374,20 @@ test('updating a service changes the items it covers and their due points', asyn
 
   expect(links).toHaveLength(2);
 });
+
+test('a km item gets an estimated date from the readings', async () => {
+  const car = await cars.create({ make: 'Toyota', model: 'Corolla', year: 2019 });
+
+  const day = localDate();
+
+  await records.addReading(car.id, { date: addDays(day, -30), odometer: km(10000) });
+
+  await records.addReading(car.id, { date: day, odometer: km(11500) });
+
+  const oil = (await maintenance.dueList(car.id, day)).find((i) => i.service_type === 'oil_change');
+
+  // 50 km a day; the oil item counts from the first reading, so 10,000 km are due at 20,000.
+  expect(oil?.dueKm).toBe(20000);
+
+  expect(oil?.estimatedDate).toBe(addDays(day, 170));
+});

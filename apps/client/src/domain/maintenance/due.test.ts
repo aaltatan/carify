@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { anchorFor, computeDue, type MaintenanceItem, maintenanceItemSchema } from './due';
+import { anchorFor, computeDue, kmPerDay, type MaintenanceItem, maintenanceItemSchema } from './due';
 import { presets } from './presets';
 
 const oil: MaintenanceItem = {
@@ -120,4 +120,33 @@ test('anchor falls back to the first reading and item creation', () => {
   expect(anchorFor(null, null, { date: '2021-01-01', km: 100 }, '2026-01-01')).toEqual({ date: '2026-01-01', km: 100 });
 
   expect(anchorFor(null, null, null, '2026-01-01')).toEqual({ date: '2026-01-01', km: null });
+});
+
+test('km per day comes from the recent readings when they span two weeks', () => {
+  const readings = [
+    { date: '2025-01-01', km: 0 },
+    { date: '2026-05-01', km: 40000 },
+    { date: '2026-05-31', km: 41500 },
+  ];
+
+  expect(kmPerDay(readings, '2026-06-01')).toBe(50);
+});
+
+test('km per day falls back to all readings, and is unknown with too little to go on', () => {
+  expect(kmPerDay([{ date: '2026-01-01', km: 1000 }, { date: '2026-01-11', km: 2000 }], '2026-06-01')).toBeNull();
+
+  expect(kmPerDay([{ date: '2025-01-01', km: 0 }, { date: '2026-05-25', km: 30000 }], '2026-06-01')).toBeCloseTo(30000 / 509);
+
+  expect(kmPerDay([{ date: '2026-03-01', km: 5000 }, { date: '2026-05-01', km: 4000 }], '2026-06-01')).toBeNull();
+
+  expect(kmPerDay([], '2026-06-01')).toBeNull();
+});
+
+test('the km due point gets an estimated date at the driving rate', () => {
+  // 59,000 km left of 60,000 is 1,000 km; at 50 km a day that is 20 days.
+  expect(computeDue(oil, anchor, 59000, '2026-06-01', 50).estimatedDate).toBe('2026-06-21');
+
+  expect(computeDue(oil, anchor, 59000, '2026-06-01').estimatedDate).toBeUndefined();
+
+  expect(computeDue(oil, anchor, 60500, '2026-06-01', 50).estimatedDate).toBeUndefined();
 });

@@ -131,7 +131,8 @@
     "every_month_one": "Every month",
     "every_month_other": "Every {{count}} months",
     "done": "Done",
-    "last_done": "Last done: {{when}}"
+    "last_done": "Last done: {{when}}",
+    "due_about": "About {{date}}"
   },
   "log": {
     "service_title": "Log service",

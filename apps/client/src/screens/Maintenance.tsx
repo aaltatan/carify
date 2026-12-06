@@ -10,7 +10,7 @@ import { labelKey, units } from "../domain/units";
 import { type Translate, useT } from "../i18n";
 import { useApp, useLoad } from "../providers/AppProvider";
 import { CheckField, DateField, Disclosure, NumberField, SelectField, TextField, TimeField } from "../ui/fields";
-import { formatDate, formatDistance, money } from "../ui/format";
+import { dueText, formatDate, formatDistance, money } from "../ui/format";
 import { Icon } from "../ui/Icon";
 
 type IntervalText = { distance: string; months: string; soonDistance: string; soonDays: string };
@@ -507,13 +507,7 @@ export function Maintenance({ carId }: { carId: string }) {
           .filter(Boolean)
           .join(" / ");
 
-  const next = (item: DueItem) =>
-    [
-      item.dueKm === null ? null : t("maintenance.due_at_km", { km: formatDistance(item.dueKm, prefs.length, language, t) }),
-      item.dueDate === null ? null : t("maintenance.due_on", { date: formatDate(item.dueDate, language) }),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  const next = (item: DueItem) => dueText(item, prefs.length, language, t);
 
   return (
     <div className="p-4 pb-12">

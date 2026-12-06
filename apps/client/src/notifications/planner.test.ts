@@ -158,3 +158,18 @@ describe('a timed reminder', () => {
     expect(planNotifications([d], [], new Map(), TODAY).now.map((n) => n.key)).toEqual(['oil:overdue:2026-05-31:']);
   });
 });
+
+test('a km-only item schedules due soon from its estimated date, and never a scheduled overdue', () => {
+  const plan = planNotifications([due({ dueKm: 60000, estimatedDate: '2026-07-31' })], [], new Map(), TODAY);
+
+  expect(plan.scheduled.map((s) => [s.notice.status, s.at])).toEqual([['soon', '2026-07-01T09:00']]);
+});
+
+test('an estimate earlier than the due date brings due soon forward', () => {
+  const plan = planNotifications([due({ dueKm: 60000, dueDate: '2026-12-01', estimatedDate: '2026-08-01' })], [], new Map(), TODAY);
+
+  expect(plan.scheduled.map((s) => [s.notice.status, s.at])).toEqual([
+    ['soon', '2026-07-02T09:00'],
+    ['overdue', '2026-12-01T09:00'],
+  ]);
+});

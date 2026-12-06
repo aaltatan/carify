@@ -73,9 +73,17 @@ export function planNotifications(dues: Due[], docs: DocDue[], log: ReadonlyMap<
       continue;
     }
 
-    if (due.dueDate !== null) {
-      schedule(notice(due, 'soon'), addDays(due.dueDate, -due.soonDays));
+    // A km due point's estimated date can bring "soon" forward, but never makes anything overdue.
+    const soonOn = [due.dueDate, due.estimatedDate ?? null]
+      .filter((day): day is string => day !== null)
+      .map((day) => addDays(day, -due.soonDays))
+      .sort()[0];
 
+    if (soonOn !== undefined) {
+      schedule(notice(due, 'soon'), soonOn);
+    }
+
+    if (due.dueDate !== null) {
       schedule(notice(due, 'overdue'), due.dueDate);
     }
   }

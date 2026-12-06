@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { addMonths, daysBetween } from '../dates';
+import { addDays, addMonths, daysBetween } from '../dates';
 import { SERVICE_TYPES } from '../enums';
 import { scheduleSchema } from './schedule';
 
@@ -43,19 +43,64 @@ export const isDue = (status: DueStatus): status is 'soon' | 'overdue' => status
 /** Where an item's interval counts from: a date and the km reading then, if known. */
 export type Anchor = { date: string; km: number | null };
 
-/** `upcoming`: a timed reminder's next times ('YYYY-MM-DDTHH:mm'); absent for interval items. */
-export type DueResult = { status: DueStatus; dueKm: number | null; dueDate: string | null; upcoming?: string[] };
+/**
+ * `upcoming`: a timed reminder's next times ('YYYY-MM-DDTHH:mm'); absent for interval items.
+ * `estimatedDate`: the day the km due point is likely reached at the recent driving rate.
+ */
+export type DueResult = {
+  status: DueStatus;
+  dueKm: number | null;
+  dueDate: string | null;
+  upcoming?: string[];
+  estimatedDate?: string;
+};
 
 const RANK: Record<KnownStatus, number> = { ok: 0, soon: 1, overdue: 2 };
 
 const worse = (a: KnownStatus, b: KnownStatus) => (RANK[a] >= RANK[b] ? a : b);
 
-/** Due when either limit is reached; 'soon' within soon_km or soon_days of it. */
+/** Readings closer together than this say too little about how much the car is driven. */
+const MIN_SPAN_DAYS = 14;
+
+const RECENT_DAYS = 90;
+
+function rate(readings: readonly { date: string; km: number }[]): number | null {
+  if (readings.length < 2) {
+    return null;
+  }
+
+  const sorted = [...readings].sort((a, b) => a.date.localeCompare(b.date));
+
+  const first = sorted[0];
+
+  const last = sorted[sorted.length - 1];
+
+  const days = daysBetween(first.date, last.date);
+
+  if (days < MIN_SPAN_DAYS || last.km <= first.km) {
+    return null;
+  }
+
+  return (last.km - first.km) / days;
+}
+
+/**
+ * km driven per day: from the readings of the last 90 days when they span two weeks or more,
+ * else from all of them; null when there is not enough to tell (or the km went down).
+ */
+export function kmPerDay(readings: readonly { date: string; km: number }[], today: string): number | null {
+  const since = addDays(today, -RECENT_DAYS);
+
+  return rate(readings.filter((r) => r.date >= since)) ?? rate(readings);
+}
+
+/** Due when either limit is reached; 'soon' within soon_km or soon_days of it. `perDay` gives an estimated date for the km. */
 export function computeDue(
   item: Pick<MaintenanceItem, 'interval_km' | 'interval_months' | 'soon_km' | 'soon_days'>,
   anchor: Anchor,
   currentKm: number | null,
   today: string,
+  perDay: number | null = null,
 ): DueResult {
   const dueKm = item.interval_km !== null && anchor.km !== null ? anchor.km + item.interval_km : null;
 
@@ -73,6 +118,12 @@ export function computeDue(
     const left = daysBetween(today, dueDate);
 
     status = worse(status, left <= 0 ? 'overdue' : left <= item.soon_days ? 'soon' : 'ok');
+  }
+
+  const left = dueKm === null || currentKm === null ? 0 : dueKm - currentKm;
+
+  if (left > 0 && perDay !== null) {
+    return { status, dueKm, dueDate, estimatedDate: addDays(today, Math.ceil(left / perDay)) };
   }
 
   return { status, dueKm, dueDate };

@@ -144,7 +144,8 @@
     "every_month_many": "كل {{count}} شهرًا",
     "every_month_other": "كل {{count}} شهر",
     "done": "تم",
-    "last_done": "آخر تنفيذ: {{when}}"
+    "last_done": "آخر تنفيذ: {{when}}",
+    "due_about": "حوالي {{date}}"
   },
   "log": {
     "service_title": "تسجيل صيانة",

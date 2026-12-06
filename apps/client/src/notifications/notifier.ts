@@ -91,6 +91,7 @@ async function collect(db: Db, now: string): Promise<{ dues: Due[]; docs: DocDue
         status: item.status,
         dueKm: item.dueKm,
         dueDate: item.dueDate,
+        estimatedDate: item.estimatedDate,
         soonDays: item.soon_days,
         // shortcut: only the next MAX_UPCOMING times are handed to Android, so a daily reminder pauses after two weeks with the app closed; use the plugin's repeating schedule if that matters.
         upcoming: item.upcoming,

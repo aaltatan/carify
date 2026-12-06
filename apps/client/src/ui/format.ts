@@ -25,3 +25,23 @@ export function formatDate(date: string, language: string): string {
 
   return new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(y, m - 1, d));
 }
+
+/** "Due at 60,000 km · Due on 1 Jan 2027 · About 12 Nov 2026"; the estimate only when it comes first. */
+export function dueText(
+  item: { dueKm: number | null; dueDate: string | null; estimatedDate?: string },
+  unit: string,
+  language: string,
+  t: T,
+): string {
+  const { dueKm, dueDate, estimatedDate } = item;
+
+  const early = estimatedDate !== undefined && (dueDate === null || estimatedDate < dueDate);
+
+  return [
+    dueKm === null ? null : t('maintenance.due_at_km', { km: formatDistance(dueKm, unit, language, t) }),
+    dueDate === null ? null : t('maintenance.due_on', { date: formatDate(dueDate, language) }),
+    early ? t('maintenance.due_about', { date: formatDate(estimatedDate, language) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}

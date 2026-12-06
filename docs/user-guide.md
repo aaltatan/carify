@@ -19,6 +19,11 @@ How to use Carify once it's installed. To get it, see [install-desktop.md](insta
   doesn't have (for example a timing chain instead of a belt). Every item has an interval in km,
   in months, or both, and "due soon" fires a set distance or number of days early. The item is
   **due** at whichever comes first. Edit, disable or add items in the car's maintenance schedule.
+  For a due point in km, Carify also shows **About** and a date: when you'll probably reach it at
+  the rate you've been driving (from your km readings over the last three months, or all of them;
+  it needs readings at least two weeks apart). The "due soon" notification can come from that
+  date too, so a km-only item is announced even while the app is closed. "Overdue" still comes
+  only from the odometer or the calendar.
   **Add recommended items** adds the presets a car doesn't have yet, for cars made before new
   presets arrived. Update the app on all your devices before you log the new service types.
 - **Reminders at a set time:** for checks that follow the calendar and not the odometer, such as
