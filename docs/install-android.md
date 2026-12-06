@@ -1,8 +1,19 @@
-# Build and install the Android app
+# Install the Android app
 
-The app runs on **Android 7.0 or newer** (minSdk 24). It isn't on Google Play: you build an `.apk`
-file on your PC and install it on your phone directly ("sideloading"). That's normal for a personal
-app and safe because you built it. The package name is `com.carify.app`.
+The app runs on **Android 7.0 or newer** (minSdk 24). It isn't on Google Play: you install an
+`.apk` file on your phone directly ("sideloading"). The package name is `com.carify.app`.
+
+## Download (easiest)
+
+1. On the phone, open the [latest release](https://github.com/aaltatan/carify/releases/latest) and download
+   `Carify_<version>.apk`. It is for 64-bit ARM phones, which is essentially every phone from the
+   last several years.
+2. Install it as in [Part D](#part-d-install-on-your-phone), Option 1.
+
+To update, install a newer APK from the releases page the same way; it keeps your data. An APK
+you built yourself is signed with a different key, so Android won't install one over the other.
+
+The rest of this page is for building the APK yourself on your PC.
 
 ## Part A: one-time PC setup
 

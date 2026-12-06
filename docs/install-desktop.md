@@ -1,8 +1,14 @@
 # Install the desktop app (Windows)
 
-You build the installer yourself from the code. There's no app store involved.
+There's no app store involved. Either download the installer, or build it yourself from the code.
 
-## Before you start
+## Download (easiest)
+
+1. Open the [latest release](https://github.com/aaltatan/carify/releases/latest) and download
+   `Carify_<version>_x64-setup.exe`.
+2. Continue at [3. Install](#3-install).
+
+## Build it yourself: before you start
 
 Finish [developer-setup.md](developer-setup.md). For sign-in to work, also do
 [google-drive-setup.md](google-drive-setup.md) and fill in `apps/client/src-tauri/.env` **before**
@@ -54,8 +60,9 @@ Get-ChildItem .\src-tauri\target\release\bundle -Recurse -Include *.exe, *.msi
 
 ## Updating
 
-Build a new installer (steps 1 and 2) and run it. It replaces the old version and **keeps your
-data**. There is no auto-update. Raise `version` in `tauri.conf.json` for a real release.
+Download or build the new installer and run it. It replaces the old version and **keeps your
+data**. There is no auto-update. Releases are made as described in
+[development-workflow.md](development-workflow.md).
 
 ## Where your data lives
 

@@ -16,6 +16,8 @@ One short file per significant decision, so later readers (you, or Claude in a n
 | [0004](0004-ts-migrations.md) | Migrations stay in TypeScript |
 | [0005](0005-own-sqlite-module.md) | Our own rusqlite module instead of `tauri-plugin-sql` |
 | [0006](0006-forward-compatibility.md) | How an older app treats data from a newer one |
+| [0007](0007-timed-reminders.md) | Timed reminders are a schedule on the maintenance item |
+| [0008](0008-estimated-due-dates.md) | Estimated dates for km due points |
 
 ## Template
 

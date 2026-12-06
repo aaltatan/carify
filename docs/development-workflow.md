@@ -1,6 +1,6 @@
 # Development workflow and best practices
 
-How work is done in this repo. Claude Code follows the binding rules in [CLAUDE.md §7](../CLAUDE.md);
+How work is done in this repo. Claude Code follows the binding rules in [CLAUDE.md §7](https://github.com/aaltatan/carify/blob/main/CLAUDE.md);
 this page explains them for a human and adds the day-to-day routine.
 
 ## The routine
@@ -57,7 +57,7 @@ this page explains them for a human and adds the day-to-day routine.
 - **Every user-facing string goes through i18n** (English + Arabic).
 - **Logical CSS only** (`ms-`, `pe-`, `start-`, `text-start`), never `ml-`/`right-`.
 
-**Dependencies:** ask before adding one not listed in [CLAUDE.md §2](../CLAUDE.md).
+**Dependencies:** ask before adding one not listed in [CLAUDE.md §2](https://github.com/aaltatan/carify/blob/main/CLAUDE.md).
 
 **Code style:** a blank line after each statement or small group, before `return`, and around
 every block (`if`, `for`, `while`, `try`, `switch`).
@@ -86,10 +86,12 @@ pnpm tauri icon src-tauri/icons/source/icon.svg
 1. Pick the version (e.g. `0.2.0`) and set it in `apps/client/package.json`,
    `apps/client/src-tauri/tauri.conf.json` and `apps/client/src-tauri/Cargo.toml`. Android takes
    it from `tauri.conf.json`, and it must go **up** or phones refuse the update.
-2. Build: [Windows](install-desktop.md) (`pnpm tauri build`) and [Android](install-android.md)
+2. Add a section for the version at the top of `CHANGELOG.md` (what was added, changed and fixed,
+   in words a user understands) and its link at the bottom.
+3. Build: [Windows](install-desktop.md) (`pnpm tauri build`) and [Android](install-android.md)
    (`pnpm tauri android build --apk --target aarch64`, signed with your upload key).
-3. Commit the version change and push.
-4. Create the GitHub release with the installer and APK:
+4. Commit the version change and push.
+5. Create the GitHub release with the installer and APK, and paste the changelog section into its notes:
 
 ```powershell
 $v = "0.2.0"
@@ -98,6 +100,13 @@ gh release create "v$v" --title "Carify $v" --generate-notes `
   "apps\client\src-tauri\target\release\bundle\nsis\Carify_${v}_x64-setup.exe" "Carify_$v.apk"
 Remove-Item "Carify_$v.apk"
 ```
+
+## Documentation site
+
+<https://aaltatan.github.io/carify/> is the `docs/` folder of `main`, built by GitHub Pages
+(Jekyll; the theme and the menu are in `docs/_config.yml`). Pushing to `main` updates it within a
+minute or two. A new page needs an entry in `docs/_config.yml` to get a menu name and position.
+`docs/superpowers/` is left out of the site.
 
 (The APK path may differ with `--target aarch64`; check with the `Get-ChildItem` command in
 [install-android.md](install-android.md).)

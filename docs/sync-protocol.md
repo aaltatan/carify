@@ -1,7 +1,7 @@
 # Sync protocol (Google Drive)
 
 How devices exchange cars and records through the user's Google Drive. Keep this file and
-[CLAUDE.md §5](../CLAUDE.md) in step; this file has the details.
+[CLAUDE.md §5](https://github.com/aaltatan/carify/blob/main/CLAUDE.md) in step; this file has the details.
 
 ## 1. The one rule: every file has exactly one writer
 

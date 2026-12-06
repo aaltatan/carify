@@ -1,0 +1,42 @@
+# The documentation site (GitHub Pages builds this folder with Jekyll):
+# https://aaltatan.github.io/carify/
+title: Carify
+description: A car log for Windows and Android that syncs through your own Google Drive.
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+url: https://aaltatan.github.io
+baseurl: /carify
+
+# History of plans and specs, not documentation.
+exclude:
+  - superpowers/
+
+aux_links:
+  Download: https://github.com/aaltatan/carify/releases/latest
+  GitHub: https://github.com/aaltatan/carify
+
+# Menu order and short menu names. Set here so the .md files stay plain Markdown.
+defaults:
+  - scope: { path: "index.md" }
+    values: { title: Home, nav_order: 1 }
+  - scope: { path: "user-guide.md" }
+    values: { title: User guide, nav_order: 2 }
+  - scope: { path: "install-desktop.md" }
+    values: { title: Install on Windows, nav_order: 3 }
+  - scope: { path: "install-android.md" }
+    values: { title: Install on Android, nav_order: 4 }
+  - scope: { path: "google-drive-setup.md" }
+    values: { title: Google Drive setup, nav_order: 5 }
+  - scope: { path: "privacy.md" }
+    values: { title: Privacy, nav_order: 6 }
+  - scope: { path: "developer-setup.md" }
+    values: { title: Developer setup, nav_order: 7 }
+  - scope: { path: "development-workflow.md" }
+    values: { title: Development workflow, nav_order: 8 }
+  - scope: { path: "stack-primer.md" }
+    values: { title: Stack primer, nav_order: 9 }
+  - scope: { path: "sync-protocol.md" }
+    values: { title: Sync protocol, nav_order: 10 }
+  - scope: { path: "decisions/README.md" }
+    values: { title: Decisions, nav_order: 11 }
+  - scope: { path: "decisions/0*.md" }
+    values: { parent: Decisions }

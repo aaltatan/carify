@@ -15,6 +15,10 @@ encryption so Google only stores scrambled data.
 
 ## Install
 
+Download the Windows installer or the Android APK from the
+[latest release](https://github.com/aaltatan/carify/releases/latest). The documentation is also a website:
+<https://aaltatan.github.io/carify/>. Changes per version: [CHANGELOG.md](CHANGELOG.md).
+
 - Windows: [docs/install-desktop.md](docs/install-desktop.md)
 - Android: [docs/install-android.md](docs/install-android.md)
 - Using the app, and moving over from the old v1: [docs/user-guide.md](docs/user-guide.md)
