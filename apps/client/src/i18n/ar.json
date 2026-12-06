@@ -424,5 +424,14 @@
     "wrong": "عبارة المرور غير صحيحة.",
     "too_short": "استخدم {{min}} أحرف على الأقل.",
     "mismatch": "عبارتا المرور غير متطابقتين."
+  },
+  "history": {
+    "filter": "عرض",
+    "kind_all": "الكل",
+    "kind_service": "الصيانة",
+    "kind_fuel": "الوقود",
+    "kind_charging": "الشحن",
+    "kind_expense": "المصاريف",
+    "kind_reading": "قراءات العداد"
   }
 }

@@ -411,5 +411,14 @@
     "wrong": "That passphrase isn't right.",
     "too_short": "Use at least {{min}} characters.",
     "mismatch": "The two passphrases don't match."
+  },
+  "history": {
+    "filter": "Show",
+    "kind_all": "All",
+    "kind_service": "Services",
+    "kind_fuel": "Fuel",
+    "kind_charging": "Charging",
+    "kind_expense": "Expenses",
+    "kind_reading": "Km readings"
   }
 }

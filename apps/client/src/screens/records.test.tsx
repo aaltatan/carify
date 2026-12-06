@@ -110,7 +110,8 @@ test("history lists entries and deletes one after confirming", async () => {
 
   expect(await screen.findByText("Tolls")).toBeTruthy();
 
-  expect(screen.getByText("Fuel")).toBeTruthy();
+  // The row title and its filter chip.
+  expect(screen.getAllByText("Fuel")).toHaveLength(2);
 
   fireEvent.click(screen.getAllByLabelText(/^Delete:/)[1]);
 
@@ -289,4 +290,32 @@ test("an entry opened from history is edited in place", async () => {
   await waitFor(async () => expect((await records.get(id))?.data).toMatchObject({ amount_minor: 450, vendor: "Road" }));
 
   expect(await records.list(car.id)).toHaveLength(1);
+});
+
+test("history filters by kind and shows each entry's details", async () => {
+  const db = await testDb();
+
+  const car = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2019 });
+
+  const records = new RecordRepository(db);
+
+  await records.addExpense(car.id, { date: "2026-03-01", category: "tolls", amount_minor: 300, vendor: "Highway Co" });
+
+  await records.addFuel(car.id, { date: "2026-03-02", volume: { value: 40, unit: "l" }, station: "North" });
+
+  await renderWithApp(<History carId={car.id} />, db);
+
+  expect(await screen.findByText("Highway Co")).toBeTruthy();
+
+  expect(screen.getByText(/40 L · North/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Expenses" }));
+
+  expect(screen.queryByText(/North/)).toBeNull();
+
+  expect(screen.getByText("Highway Co")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "All" }));
+
+  expect(screen.getByText(/North/)).toBeTruthy();
 });
