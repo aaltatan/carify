@@ -50,6 +50,13 @@ export function Shell() {
 
   const Screen = SCREENS[top.name];
 
+  const carId = top.name === "car" ? top.carId : null;
+
+  const car = useLoad((app) => (carId ? app.cars.get(carId) : Promise.resolve(null)), [carId]);
+
+  // A car's home is titled with the car; until it loads (or for another car's stale value), the generic title.
+  const title = car && car.id === carId ? carName(car.profile) : t(titleKey(top));
+
   return (
     <div className="flex h-full">
       <Sidebar />
@@ -62,7 +69,7 @@ export function Shell() {
             </button>
           )}
 
-          <span className="flex-1 font-bold">{t(titleKey(top))}</span>
+          <span className="flex-1 font-bold">{title}</span>
 
           {top.name === "garage" && (
             <>

@@ -149,3 +149,17 @@ test("garage top bar opens settings", async () => {
 
   expect(top()).toEqual({ name: "settings" });
 });
+
+test("the phone top bar of a car shows the car's name", async () => {
+  const db = await testDb();
+
+  const car = await new CarRepository(db).create({ make: "Toyota", model: "Corolla", year: 2010, nickname: "Old faithful" });
+
+  useNav.setState({ stack: [{ name: "garage" }, { name: "car", carId: car.id }] });
+
+  const { container } = await renderWithApp(<Shell />, db);
+
+  const title = () => container.querySelector("header span.font-bold")?.textContent;
+
+  await waitFor(() => expect(title()).toBe("Old faithful"));
+});
