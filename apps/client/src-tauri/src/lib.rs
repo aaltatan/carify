@@ -59,6 +59,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             db::db_execute,
             db::db_select,
+            db::db_reset,
             auth::auth_sign_in,
             auth::auth_token,
             auth::auth_sign_out,

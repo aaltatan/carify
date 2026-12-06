@@ -25,6 +25,9 @@ async function logged<T>(sql: string, job: () => Promise<T>): Promise<T> {
 
 /** Opens the app database (one rusqlite connection in Rust, see db.rs) behind the Db interface. */
 export async function openTauriDb(): Promise<Db> {
+  // A webview reload mid-transaction leaves the Rust connection inside it; this page starts clean.
+  await logged('db_reset', () => invoke('db_reset'));
+
   const select = <T>(sql: string, params: SqlValue[]) => invoke<T[]>('db_select', { sql, params });
 
   // Rust owns a single connection, so every statement, BEGIN and COMMIT included, runs on that same

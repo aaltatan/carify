@@ -24,6 +24,15 @@ fn setup(conn: &Connection) -> Result<(), String> {
     conn.execute_batch("PRAGMA foreign_keys = OFF").map_err(|e| e.to_string())
 }
 
+/// A webview reload can drop JS mid-transaction; the one connection would stay inside it for good.
+fn reset(conn: &Connection) -> Result<(), String> {
+    if !conn.is_autocommit() {
+        conn.execute_batch("ROLLBACK").map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
 fn to_sql(v: &Value) -> Result<Sql, String> {
     Ok(match v {
         Value::Null => Sql::Null,
@@ -91,6 +100,14 @@ pub fn db_execute(db: State<Db>, sql: String, params: Vec<Value>) -> Result<u64,
     execute(&conn, &sql, &params)
 }
 
+/// Called once when JS opens the database: ends a transaction an earlier page load left open.
+#[tauri::command]
+pub fn db_reset(db: State<Db>) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+
+    reset(&conn)
+}
+
 #[tauri::command]
 pub fn db_select(db: State<Db>, sql: String, params: Vec<Value>) -> Result<Vec<Map<String, Value>>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
@@ -124,6 +141,29 @@ mod tests {
         let rows = select(&conn, "SELECT COUNT(*) AS n FROM t", &[]).unwrap();
 
         assert_eq!(rows[0]["n"], json!(0));
+    }
+
+    #[test]
+    fn reset_ends_a_transaction_left_open() {
+        let conn = mem();
+
+        execute(&conn, "CREATE TABLE t (a INTEGER)", &[]).unwrap();
+        execute(&conn, "BEGIN", &[]).unwrap();
+        execute(&conn, "INSERT INTO t VALUES (?)", &[json!(1)]).unwrap();
+
+        reset(&conn).unwrap();
+
+        assert!(conn.is_autocommit());
+
+        // Nothing from the abandoned transaction survives, and a new one can start.
+        execute(&conn, "BEGIN", &[]).unwrap();
+        execute(&conn, "COMMIT", &[]).unwrap();
+
+        let rows = select(&conn, "SELECT COUNT(*) AS n FROM t", &[]).unwrap();
+
+        assert_eq!(rows[0]["n"], json!(0));
+
+        reset(&conn).unwrap();
     }
 
     #[test]
