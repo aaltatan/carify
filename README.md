@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+# Carify
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal app for looking after your cars, on **Windows** and **Android**. It keeps each car's
+profile, tells you when maintenance is due (by kilometers or by date, whichever comes first),
+and tracks every payment: services, fuel, charging, insurance, parking and the rest. It works
+offline, speaks English and Arabic (full right-to-left layout), and syncs between your devices
+through **your own Google Drive**. There is no server of ours, and you can turn on end-to-end
+encryption so Google only stores scrambled data.
 
-## Get started
+> Screenshots: _placeholder, to be added._
 
-1. Install dependencies
+## Install
 
-   ```bash
-   npm install
-   ```
+- Windows: [docs/install-desktop.md](docs/install-desktop.md)
+- Android: [docs/install-android.md](docs/install-android.md)
+- Using the app, and moving over from the old v1: [docs/user-guide.md](docs/user-guide.md)
 
-2. Start the app
+## Before first use (owner's to-do list)
 
-   ```bash
-   npx expo start
-   ```
+Some steps need your Google account, your phone or your signature, so they can't be done in the code.
 
-In the output, you'll find options to open the app in a
+1. **Create the Google Cloud project and the `.env` file.** Follow
+   [docs/google-drive-setup.md](docs/google-drive-setup.md), then copy
+   `apps/client/src-tauri/.env.example` to `.env` (same folder) and fill in the three client values.
+   Without them the app builds and works, but sign-in shows as unavailable.
+2. **Create the Android upload key and register its SHA-1** with the Android OAuth client
+   ([docs/install-android.md](docs/install-android.md), Parts B and E).
+3. **Build the release files** (signed APK and AAB, Windows installer) and install them.
+4. **Run the device checks** on a real phone: sign-in, notifications, back button, Arabic layout,
+   backup export and import ([docs/install-android.md](docs/install-android.md), "Device checks").
+5. **Do the real sign-in and encryption check on both platforms:** sign in on Windows and
+   Android with the same account, add a record on one and see it on the other, turn on
+   encryption, unlock the second device with the passphrase, and confirm records still sync.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## For developers
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Everything is in `apps/client` (Tauri 2 + React + TypeScript + Tailwind, Rust shell).
 
-## Get a fresh project
-
-When you're ready, run:
+- Tools and one-time setup: [docs/developer-setup.md](docs/developer-setup.md)
+- What each technology is: [docs/stack-primer.md](docs/stack-primer.md)
+- Daily routine and rules: [docs/development-workflow.md](docs/development-workflow.md)
+- How sync works: [docs/sync-protocol.md](docs/sync-protocol.md)
+- Why things are the way they are: [docs/decisions/](docs/decisions/)
+- Rules for Claude Code: [CLAUDE.md](CLAUDE.md)
 
 ```bash
-npm run reset-project
+cd apps/client
+pnpm install
+pnpm tauri dev          # run on Windows
+pnpm lint && pnpm typecheck && pnpm test
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Version 1 (Expo / React Native) is kept at the Git tag `v1-expo`.
 
-### Other setup steps
+## License
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+MIT, see [LICENSE](LICENSE).

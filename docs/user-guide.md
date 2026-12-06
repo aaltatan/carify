@@ -1,0 +1,108 @@
+# User guide
+
+How to use Carify once it's installed. To get it, see [install-desktop.md](install-desktop.md)
+(Windows) and [install-android.md](install-android.md) (Android 7.0 or newer).
+
+## The basics
+
+- **Garage:** the first screen lists your cars and how many items are due on each. **Add car**
+  needs only make, model and year; everything else (VIN, plate, specification, tires, insurance
+  and registration, purchase info) is optional and can be added later in the car's profile. A car
+  you no longer use can be **archived** (and restored from the archived list). Nothing is ever
+  really deleted.
+- **Maintenance:** each car starts with a preset schedule (oil, filters, tires, brakes and so
+  on). Every item has an interval in km, in months, or both, and "due soon" fires a set distance
+  or number of days early. The item is **due** at whichever comes first. Edit, disable or add
+  items in the car's maintenance schedule.
+- **Logging:** **Log service** (pick which schedule items it covers, and the next due point
+  restarts from that day and odometer), **Log fuel**, **Log charging**, **Log expense**
+  (insurance, tax, parking, tolls and so on) or **Update km**. The current odometer is simply the
+  highest reading you entered. A lower number than the current one still saves, after a warning.
+- **Reports:** per car and per year: totals by month, category and service, cost per km, and
+  average fuel efficiency.
+- **Settings:** language (English / العربية), currency, units (distance, volume, tire pressure,
+  temperature, fuel efficiency), the default warning distance and days for new items, backup, and
+  Google Drive sync.
+- **Notifications:** Android shows a notification when an item becomes due soon or overdue, even
+  when the app is closed (the first time, it asks you to allow notifications). On Windows, Carify
+  checks when it starts and then every hour while it's running. Each device keeps its own record
+  of what it has already told you, so a second device may notify you again once.
+
+## Set the currency first
+
+Amounts are stored as numbers without a currency. If two devices used different currencies, the
+totals would silently mix them. So **Carify blocks changing the currency while you're signed in
+to sync.**
+
+**Set the currency (Settings → Currency, a three-letter code such as USD, EUR, SAR, JOD) before
+you add a second device.** Once you are signed in, the currency is the same on all of them. To
+change it later, sign out of sync first, change it, then sign in again.
+
+## Moving from v1
+
+Carify v2 is a new app. It can't open v1's database directly, but v1's backup file works.
+
+1. In **v1**: Settings → **Export backup**. Save the `.json` file somewhere you can reach from
+   the new install (Drive, email to yourself, a USB cable). Check the file exists.
+2. **Uninstall v1.** (v1 and v2 share the app identity `com.carify.app` on Android but are signed
+   with different keys, so Android refuses to install v2 over v1. Don't uninstall before step 1
+   is done: it deletes v1's data.)
+3. **Install v2** ([Windows](install-desktop.md), [Android](install-android.md)).
+4. In **v2**, make sure you are **signed out of sync**, then Settings → **Import backup** and
+   choose the file. It reports how many rows were new and how many were updated. Nothing is
+   removed. If the file isn't a valid backup, nothing is changed.
+5. Check your cars and records, then set the currency (above) and only then sign in to sync.
+
+Importing is only allowed while signed out, because an import while syncing could push a
+half-restored state to your other devices. Do the import on **one** device and let sync carry it
+to the others.
+
+## Sign in and sync
+
+Settings → Google Drive sync → **Sign in with Google**. Your browser opens; sign in, then come
+back to Carify (on the phone, it returns by itself). Carify can see only its own hidden folder in
+your Drive, never your other files.
+
+Changes then sync a few seconds after you make them and every 30 seconds or so while the app is
+open (**Sync now** does it at once). To add another device, install Carify there and sign in with
+the **same Google account**. Everything is stored per record, so edits made on two devices at the
+same time merge field by field; if both changed the same field, the later change wins.
+
+What stays on each device: the language, the record of what was already notified, and the sync
+bookkeeping. The currency, units and the default warning distance and days are shared.
+
+If you see "You were signed out", Google ended the sign-in (a project in *Testing* mode does this
+every 7 days, see [google-drive-setup.md](google-drive-setup.md)). Sign in again; nothing is lost.
+
+## Encryption (optional)
+
+Settings → Google Drive sync → **End-to-end encryption**: choose a passphrase (at least 8
+characters). From then on Google Drive holds only scrambled data; the key stays in Windows
+Credential Manager / the Android Keystore on your devices.
+
+- On every other device you'll see "locked" until you type the same passphrase once. A locked
+  device **does not upload anything**, so it can't leak plain text, and it can't sync until unlocked.
+- **A forgotten passphrase can't be recovered.** Devices already unlocked keep working, and your
+  data stays on every device (export a backup to be safe).
+- What Google can still see: when something changed, which kind of record it is, and sizes.
+
+## Backup
+
+Settings → **Export backup** saves everything to one `.json` file; **Import backup** reads one
+back (it adds and updates, never deletes, and only while signed out). Export a backup now and
+then: it's the safety net if a phone is lost before it ever synced.
+
+## Before first use (owner's to-do list)
+
+Things only you can do, because they need your Google account, your phone or your signature:
+
+1. **Create the Google Cloud project and the `.env` file:**
+   [google-drive-setup.md](google-drive-setup.md), then fill in
+   `apps/client/src-tauri/.env` from `.env.example`.
+2. **Create the Android upload key** and register its SHA-1 with the Android OAuth client:
+   [install-android.md](install-android.md), Parts B and E.
+3. **Build and install** the signed APK and the Windows installer.
+4. **Run the device checks** on the phone ([install-android.md](install-android.md), "Device checks").
+5. **Do the real sign-in and encryption check on both platforms:** sign in on both with one
+   account, add a record on each and see it on the other, turn on encryption, unlock the other
+   device, and confirm a record still arrives.
