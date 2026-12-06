@@ -10,7 +10,15 @@ import { createClock } from "../lib/hlc";
 import { createEngine, type Store } from "./engine";
 import { fromEnvelope, toEnvelope } from "./files";
 import { merge, type Doc, type EntityType } from "./merge";
-import { COLUMNS, createSqliteStore, deviceId, resetSyncState, SYNCED_SETTINGS } from "./store";
+import {
+  COLUMNS,
+  createSqliteStore,
+  deviceId,
+  readKeyring,
+  resetSyncState,
+  saveKeyring,
+  SYNCED_SETTINGS,
+} from "./store";
 import { memoryTransport } from "./transport/transport";
 
 let db: Db;
@@ -318,5 +326,26 @@ describe("sqlite store", () => {
     expect((await store.entries()).size).toBe(0);
 
     expect(await deviceId(db)).toBe(id);
+  });
+
+  it("a saved keyring syncs as the keyring entity, and a remote one is saved", async () => {
+    expect(await readKeyring(db)).toBeNull();
+
+    await saveKeyring(db, '{"v":1}');
+
+    expect(await readKeyring(db)).toBe('{"v":1}');
+
+    expect((await store.rows()).get("keyring")).toEqual({ type: "keyring", fields: { keyring: '{"v":1}' } });
+
+    await store.applyRemote([
+      {
+        id: "keyring",
+        type: "keyring",
+        doc: { fields: { keyring: '{"v":2}', deleted: false }, clocks: {} },
+        conflict: null,
+      },
+    ]);
+
+    expect(await readKeyring(db)).toBe('{"v":2}');
   });
 });

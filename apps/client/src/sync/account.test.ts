@@ -69,7 +69,7 @@ test("the same account again keeps the sync state; another account starts afresh
   expect(useAccount.getState().account).toEqual({ id: "b2", name: "Other" });
 });
 
-test("signing out keeps the data", async () => {
+test("signing out keeps the data and forgets the encryption key", async () => {
   rust({ auth_sign_in: idToken({ sub: "a1" }), auth_sign_out: undefined });
 
   await signIn(db);
@@ -81,6 +81,8 @@ test("signing out keeps the data", async () => {
   expect(isSignedIn()).toBe(false);
 
   expect(await db.getAllAsync("SELECT id FROM sync_entities", [])).toEqual([{ id: "e" }]);
+
+  expect(invoke).toHaveBeenCalledWith("crypto_forget");
 });
 
 test("on start, the account shows only while Rust still holds a sign-in", async () => {

@@ -3,6 +3,7 @@ import { useT } from "../i18n";
 import { useApp } from "../providers/AppProvider";
 import { signIn, signOut, useAccount } from "../sync/account";
 import { startSync, stop, syncNow, useSyncStatus } from "../sync/loop";
+import { EncryptionSection } from "./EncryptionSection";
 
 const KNOWN_ERRORS = ["signed_out", "not_configured", "locked"];
 
@@ -111,6 +112,8 @@ export function SyncSection() {
       )}
 
       <SyncStatusLine />
+
+      {account && <EncryptionSection />}
     </section>
   );
 }

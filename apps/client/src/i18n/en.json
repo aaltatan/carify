@@ -352,5 +352,19 @@
     "signed_out": "You were signed out. Sign in again to keep syncing.",
     "locked": "Your data in Google Drive is encrypted. This device needs your passphrase before it can sync.",
     "clock_off": "This device's clock is more than 2 minutes off. Set it right so edits keep the right order."
+  },
+  "crypto": {
+    "title": "End-to-end encryption",
+    "explain": "Encrypt your data before it goes to Google Drive, so only your devices can read it. You type the passphrase once on each of your other devices. If you forget it, the data in Google Drive can't be read; each device still keeps its own copy.",
+    "passphrase": "Passphrase",
+    "repeat": "Passphrase again",
+    "turn_on": "Turn on encryption",
+    "working": "Working…",
+    "on": "On: Google Drive only gets encrypted data.",
+    "locked_explain": "Your data in Google Drive is encrypted. Enter the passphrase you chose on your other device.",
+    "unlock": "Unlock",
+    "wrong": "That passphrase isn't right.",
+    "too_short": "Use at least {{min}} characters.",
+    "mismatch": "The two passphrases don't match."
   }
 }

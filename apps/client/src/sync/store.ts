@@ -133,6 +133,16 @@ export async function writeKey(db: Db, key: string, value: string) {
   );
 }
 
+/** The keyring as this device has it (null: encryption is off). */
+export function readKeyring(db: Db): Promise<string | null> {
+  return readKey(db, "keyring");
+}
+
+/** Turning encryption on: the next sync round picks it up as a local change. */
+export async function saveKeyring(db: Db, keyring: string) {
+  await writeKey(db, "keyring", keyring);
+}
+
 /** This install's id, made on first use (a reinstall is a new device). */
 export async function deviceId(db: Db): Promise<string> {
   const existing = await readKey(db, "device_id");
@@ -182,7 +192,7 @@ async function writeRow(db: Db, type: TableType, id: string, fields: Record<stri
 async function writeFields(db: Db, type: EntityType, id: string, fields: Record<string, unknown>) {
   if (type === "keyring") {
     if (typeof fields.keyring === "string") {
-      await writeKey(db, "keyring", fields.keyring);
+      await saveKeyring(db, fields.keyring);
     }
 
     return;
@@ -251,7 +261,7 @@ export function createSqliteStore(db: Db): Store {
         rows.set(SETTINGS_ID, { type: "settings", fields });
       }
 
-      const keyring = await readKey(db, "keyring");
+      const keyring = await readKeyring(db);
 
       if (keyring) {
         rows.set(KEYRING_ID, { type: "keyring", fields: { keyring } });

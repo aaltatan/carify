@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
 import { create } from "zustand";
 import type { Db } from "../data/db";
+import { forgetKey } from "./cipher";
 import { readKey, resetSyncState, writeKey } from "./store";
 
 // Rust (auth.rs) holds the tokens; this side only knows whether, and as whom, the device is signed in.
@@ -84,9 +85,11 @@ export async function signIn(db: Db) {
   useAccount.setState({ account });
 }
 
-/** Forgets the tokens. The data stays on this device; signing in again with the same account resumes sync. */
+/** Forgets the tokens and the encryption key. The data stays here; signing in again with the same account resumes sync. */
 export async function signOut() {
   await invoke("auth_sign_out");
+
+  await forgetKey();
 
   useAccount.setState({ account: null });
 }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { testDb } from "../test/render";
 import { isSignedIn } from "./account";
 import { createEngine } from "./engine";
-import { startSync, stop, syncNow, syncSoon, useSyncStatus } from "./loop";
+import { encryptionChanged, startSync, stop, syncNow, syncSoon, useSyncStatus } from "./loop";
 import { RetryLater } from "./transport/transport";
 
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }));
@@ -191,4 +191,38 @@ test("being signed out stops the loop and says so", async () => {
   await vi.advanceTimersByTimeAsync(600_000);
 
   expect(sync).toHaveBeenCalledTimes(1);
+});
+
+test("the engine encrypts through Rust", async () => {
+  await start();
+
+  expect(createEngine).toHaveBeenCalledWith(
+    expect.objectContaining({ cipher: expect.objectContaining({ status: expect.any(Function) }) }),
+  );
+});
+
+test("after turning encryption on or unlocking, a locked loop restarts and uploads everything again", async () => {
+  const encryptAll = vi.fn(async () => {});
+
+  vi.mocked(createEngine).mockReturnValue({ sync, encryptAll } as unknown as ReturnType<typeof createEngine>);
+
+  sync.mockRejectedValueOnce(new Error("locked"));
+
+  const db = await testDb();
+
+  await startSync(db, onApplied);
+
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(useSyncStatus.getState()).toMatchObject({ state: "off", error: "locked" });
+
+  await encryptionChanged(db);
+
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(encryptAll).toHaveBeenCalledTimes(1);
+
+  expect(sync).toHaveBeenCalledTimes(2);
+
+  expect(useSyncStatus.getState()).toMatchObject({ state: "idle", error: null });
 });

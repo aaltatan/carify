@@ -1,4 +1,5 @@
 mod auth;
+mod crypto;
 mod db;
 
 use tauri::Manager;
@@ -33,6 +34,7 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .manage(auth::Auth::default())
+        .manage(crypto::Keys::default())
         .setup(|app| {
             app.manage(db::open(app.handle())?);
 
@@ -62,6 +64,12 @@ pub fn run() {
             auth::auth_sign_out,
             auth::auth_signed_in,
             auth::auth_configured,
+            crypto::crypto_wrap,
+            crypto::crypto_status,
+            crypto::crypto_unlock,
+            crypto::crypto_encrypt,
+            crypto::crypto_decrypt,
+            crypto::crypto_forget,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

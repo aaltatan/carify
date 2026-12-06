@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { Db } from "../data/db";
 import { createClock } from "../lib/hlc";
 import { accessToken, isSignedIn } from "./account";
+import { rustCipher } from "./cipher";
 import { createEngine } from "./engine";
 import { createSqliteStore, deviceId, newestHlc } from "./store";
 import { googleDriveTransport } from "./transport/gdrive";
@@ -151,6 +152,7 @@ export async function startSync(db: Db, onApplied: () => void) {
       onSkew: (ms) => useSyncStatus.setState({ clockOff: Math.abs(ms) > 2 * 60_000 }),
     }),
     store: createSqliteStore(db),
+    cipher: rustCipher(db),
     clock,
     deviceId: id,
     deviceName: isMobile ? "Android" : "Windows",
@@ -162,6 +164,15 @@ export async function startSync(db: Db, onApplied: () => void) {
   useSyncStatus.setState({ error: null });
 
   schedule(0);
+}
+
+/** After turning encryption on or unlocking it here: send everything again, encrypted. */
+export async function encryptionChanged(db: Db) {
+  await startSync(db, applied);
+
+  await engine?.encryptAll();
+
+  syncNow();
 }
 
 export function stop() {

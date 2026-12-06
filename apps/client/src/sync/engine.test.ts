@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createClock } from "../lib/hlc";
 import { createEngine, Locked, type Cipher, type Entry, type Row, type Store, type SyncState } from "./engine";
-import { toEnvelope, type Envelope } from "./files";
+import { LogBatch, logPath, toEnvelope, type Envelope } from "./files";
 import type { EntityType } from "./merge";
 import { memoryTransport, type Transport } from "./transport/transport";
 
@@ -423,5 +423,72 @@ describe("sync engine", () => {
     await a.engine.sync();
 
     expect(visible(a.rows)).toEqual(visible(b.rows));
+  });
+
+  it("turning encryption on re-queues every entity, and they go up encrypted", async () => {
+    const w = world();
+
+    const a = w.device(A);
+
+    a.rows.set("c1", car("mine"));
+
+    a.rows.set("r1", record("c1", 4_500));
+
+    await a.engine.sync();
+
+    expect(await a.store.outbox()).toEqual([]);
+
+    a.rows.set("keyring", { type: "keyring", fields: { keyring: "K1" } });
+
+    a.keys.held = "K1";
+
+    await a.engine.encryptAll();
+
+    expect((await a.store.outbox()).map((e) => e.id).sort()).toEqual(["c1", "keyring", "r1"]);
+
+    await a.engine.sync();
+
+    const batch = LogBatch.parse(JSON.parse(w.cloud.files.get(logPath(A, 2)) ?? ""));
+
+    expect(Object.fromEntries(batch.changes.map((e) => [e.id, e.encrypted]))).toEqual({
+      c1: true,
+      r1: true,
+      keyring: false,
+    });
+  });
+
+  it("a payload moved to another entity fails to decrypt and is not applied", async () => {
+    const w = world();
+
+    const a = w.device(A);
+
+    const b = w.device(B);
+
+    a.rows.set("keyring", { type: "keyring", fields: { keyring: "K1" } });
+
+    a.keys.held = "K1";
+
+    b.keys.held = "K1";
+
+    a.rows.set("c1", car("mine"));
+
+    await a.engine.sync();
+
+    await b.engine.sync();
+
+    expect(b.rows.get("c1")?.fields.nickname).toBe("mine");
+
+    // Someone with access to the Drive folder copies c1's ciphertext onto another id.
+    const sealed = LogBatch.parse(JSON.parse(w.cloud.files.get(logPath(A, 1)) ?? "")).changes.find(
+      (e) => e.id === "c1",
+    );
+
+    const forged: LogBatch = { device_id: C, seq: 1, created_at: 0, changes: [{ ...sealed!, id: "c2" }] };
+
+    await w.cloud.create(logPath(C, 1), JSON.stringify(forged));
+
+    await expect(b.engine.sync()).rejects.toThrow("cannot_decrypt");
+
+    expect(b.rows.has("c2")).toBe(false);
   });
 });
