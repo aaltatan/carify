@@ -115,6 +115,12 @@ fn open(key: &[u8; 32], sealed: &[u8], ad: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 fn derive(passphrase: &str, salt: &[u8], m: u32, t: u32, p: u32) -> Result<[u8; 32], String> {
+    // The costs come from the synced keyring: cap them (1 GiB, 10 passes, 16 lanes) so a tampered one
+    // can't hang or exhaust the device. No keyring this app wrote goes above them.
+    if m > 1024 * 1024 || t > 10 || p > 16 {
+        return Err("wrong_passphrase".into());
+    }
+
     let params = Params::new(m, t, p, Some(32)).map_err(|e| e.to_string())?;
 
     let mut out = [0u8; 32];
@@ -338,6 +344,16 @@ mod tests {
         assert!(matches(&key, &keyring));
 
         assert!(!matches(&random::<32>(), &keyring));
+    }
+
+    #[test]
+    fn refuses_costs_above_the_caps() {
+        let salt = random::<16>();
+
+        // A synced keyring is untrusted: huge costs would hang or exhaust the device.
+        for (m, t, p) in [(1024 * 1024 + 1, 1, 1), (1024, 11, 1), (1024, 1, 17)] {
+            assert_eq!(derive("x", &salt, m, t, p).unwrap_err(), "wrong_passphrase");
+        }
     }
 
     #[test]
