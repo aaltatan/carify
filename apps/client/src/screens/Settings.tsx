@@ -35,6 +35,21 @@ export function Settings() {
 
   const [soonDays, setSoonDays] = useState(String(prefs.soon_days));
 
+  // Prefs a sync brought in replace the fields, except one the user has changed and not saved yet.
+  const [seeded, setSeeded] = useState({ km: prefs.soon_km, days: prefs.soon_days });
+
+  if (prefs.soon_km !== seeded.km || prefs.soon_days !== seeded.days) {
+    setSeeded({ km: prefs.soon_km, days: prefs.soon_days });
+
+    if (soonKm === String(seeded.km)) {
+      setSoonKm(String(prefs.soon_km));
+    }
+
+    if (soonDays === String(seeded.days)) {
+      setSoonDays(String(prefs.soon_days));
+    }
+  }
+
   const [errors, setErrors] = useState<{ currency?: string; reminders?: string }>({});
 
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
@@ -71,9 +86,13 @@ export function Settings() {
 
   const exportFile = async () => {
     try {
-      await saveBackupFile(db);
+      if (await saveBackupFile(db)) {
+        setMessage({ text: t("settings.export_done"), error: false });
+      }
     } catch (error) {
       console.warn("backup not exported", error);
+
+      setMessage({ text: t("settings.export_failed"), error: true });
     }
   };
 
@@ -165,6 +184,8 @@ export function Settings() {
       </div>
 
       {signedIn && <p className="mt-2 text-sm opacity-70">{t("settings.import_signed_in")}</p>}
+
+      <p className="mt-2 text-sm opacity-70">{t("settings.import_cloud_first")}</p>
 
       {message && (
         <p role="status" className={message.error ? "mt-2 text-red-600" : "mt-2"}>

@@ -2,7 +2,10 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { importBackup } from "../data/backup";
+import { saveBackupFile } from "../data/backupFiles";
 import { changeCurrency } from "../data/currency";
+import { SettingsRepository } from "../data/repositories/settings";
+import { useApp } from "../providers/AppProvider";
 import { isSignedIn } from "../sync/account";
 import { renderWithApp, testDb } from "../test/render";
 import { Settings } from "./Settings";
@@ -63,4 +66,76 @@ test("signed out, a new currency is saved through changeCurrency", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   await waitFor(() => expect(changeCurrency).toHaveBeenCalledWith(expect.anything(), "USD", "JOD"));
+});
+
+test("export says when the backup is saved", async () => {
+  vi.mocked(saveBackupFile).mockResolvedValue(true);
+
+  await renderWithApp(<Settings />, await testDb());
+
+  fireEvent.click(await screen.findByRole("button", { name: "Export backup" }));
+
+  expect(await screen.findByText("Backup saved.")).toBeTruthy();
+});
+
+test("export says when the backup could not be saved", async () => {
+  vi.mocked(saveBackupFile).mockRejectedValue(new Error("disk full"));
+
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  await renderWithApp(<Settings />, await testDb());
+
+  fireEvent.click(await screen.findByRole("button", { name: "Export backup" }));
+
+  expect(await screen.findByText("The backup could not be saved.")).toBeTruthy();
+
+  expect(warn).toHaveBeenCalled();
+
+  warn.mockRestore();
+});
+
+test("a cancelled export says nothing", async () => {
+  vi.mocked(saveBackupFile).mockResolvedValue(false);
+
+  await renderWithApp(<Settings />, await testDb());
+
+  fireEvent.click(await screen.findByRole("button", { name: "Export backup" }));
+
+  await waitFor(() => expect(saveBackupFile).toHaveBeenCalled());
+
+  expect(screen.queryByText("Backup saved.")).toBeNull();
+});
+
+function ReloadPrefs() {
+  const { reloadPrefs } = useApp();
+
+  return <button onClick={() => void reloadPrefs()}>reload</button>;
+}
+
+test("reminder fields follow prefs a sync brought in, unless being edited", async () => {
+  const db = await testDb();
+
+  await renderWithApp(
+    <>
+      <Settings />
+      <ReloadPrefs />
+    </>,
+    db,
+  );
+
+  const km = (await screen.findByLabelText("Warn before")) as HTMLInputElement;
+
+  const days = screen.getByLabelText("Warn before (days)") as HTMLInputElement;
+
+  fireEvent.change(days, { target: { value: "45" } });
+
+  await new SettingsRepository(db).set("soon_km", "2500");
+
+  await new SettingsRepository(db).set("soon_days", "60");
+
+  fireEvent.click(screen.getByRole("button", { name: "reload" }));
+
+  await waitFor(() => expect(km.value).toBe("2500"));
+
+  expect(days.value).toBe("45");
 });

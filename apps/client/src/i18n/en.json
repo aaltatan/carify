@@ -154,10 +154,13 @@
     "reminders": "Reminders for new items",
     "backup": "Backup",
     "export": "Export backup",
+    "export_done": "Backup saved.",
+    "export_failed": "The backup could not be saved.",
     "import": "Import backup",
     "import_done": "Imported {{inserted}} new and {{updated}} updated rows",
     "import_failed": "This file is not a valid Carify backup. Nothing was changed.",
     "import_signed_in": "Sign out of sync to import a backup.",
+    "import_cloud_first": "If your data is already in Google Drive, sign in first and let it sync. Import a backup only after that: sign out, import, then sign in again.",
     "currency_signed_in": "Sign out of sync to change the currency."
   },
   "notifications": {
