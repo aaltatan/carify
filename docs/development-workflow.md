@@ -71,6 +71,16 @@ every block (`if`, `for`, `while`, `try`, `switch`).
 | `node_modules/`, `target/`, `dist/` | Build output, regenerated on demand |
 | `*.db` | Your personal database |
 
+## App icon
+
+The logo is one file, `apps/client/src-tauri/icons/source/icon.svg`. After editing it, regenerate
+every Windows and Android icon from `apps/client`, then delete the `src-tauri/icons/ios` folder
+it creates (Carify has no iOS build):
+
+```powershell
+pnpm tauri icon src-tauri/icons/source/icon.svg
+```
+
 ## Releases
 
 1. Pick the version (e.g. `0.2.0`) and set it in `apps/client/package.json`,
